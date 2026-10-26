@@ -67,9 +67,27 @@ public enum DisplayUpdate {
             copy.cursorModels = previous.cursorModels
             copy.otherModels = previous.otherModels
             copy.cursorStale = true
+        } else {
+            // 额度百分比可以单独更新。模型汇总没回来时不能用空白行盖掉上一份明细。
+            copy.cursorModels = fillingMissingTokens(incoming: incoming.cursorModels, previous: previous.cursorModels)
+            copy.otherModels = fillingMissingTokens(incoming: incoming.otherModels, previous: previous.otherModels)
         }
         if copy.periodEnd == nil {
             copy.periodEnd = previous.periodEnd
+        }
+        return copy
+    }
+
+    /// 新响应没有本期 Tokens 时，沿用上一份 Tokens 和模型行。0 表示服务端确认没有用量，不沿用。
+    private static func fillingMissingTokens(incoming: ModelPool, previous: ModelPool) -> ModelPool {
+        guard incoming.periodTokens == nil, previous.periodTokens != nil else { return incoming }
+        var copy = incoming
+        copy.periodTokens = previous.periodTokens
+        if copy.todayTokens == nil {
+            copy.todayTokens = previous.todayTokens
+        }
+        if copy.models.isEmpty {
+            copy.models = previous.models
         }
         return copy
     }

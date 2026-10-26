@@ -6,9 +6,9 @@ macOS 菜单栏应用。三个状态项从左到右显示 Cursor Models（CM）�
 
 ## 下载
 
-当前版本是 [0.2.0](https://github.com/Yeyue56/cgbarstat/releases/tag/v0.2.0)，适用于 macOS 14 及以上的 Apple 芯片 Mac。
+当前版本是 [0.2.1](https://github.com/Yeyue56/cgbarstat/releases/tag/v0.2.1)，适用于 macOS 14 及以上的 Apple 芯片 Mac。
 
-[下载 CGBarStat-0.2.0-arm64.zip](https://github.com/Yeyue56/cgbarstat/releases/download/v0.2.0/CGBarStat-0.2.0-arm64.zip)
+[下载 CGBarStat-0.2.1-arm64.zip](https://github.com/Yeyue56/cgbarstat/releases/download/v0.2.1/CGBarStat-0.2.1-arm64.zip)
 
 其余版本在 [Releases](https://github.com/Yeyue56/cgbarstat/releases)。
 

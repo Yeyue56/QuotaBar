@@ -163,19 +163,29 @@ public struct PeriodUsageClient: Sendable {
         }
         var cursor = ModelPool(percent: percents.cursorPercent, periodTokens: nil, todayTokens: nil, models: [])
         var other = ModelPool(percent: percents.otherPercent, periodTokens: nil, todayTokens: nil, models: [])
-        if let start = percents.periodStart, start <= now {
-            let periodModels = try? await models(token: token, from: start, to: now)
-            let todayStart = calendar.startOfDay(for: now)
-            let todayModels = try? await models(token: token, from: todayStart, to: now)
-            if let periodModels, let todayModels {
+        // 本期和今日是两次请求。其中一次失败不能把另一次已经拿到的模型明细丢掉。
+        if let bounds = aggregationBounds(percents: percents, now: now, calendar: calendar) {
+            let periodModels = try? await models(token: token, range: bounds.period)
+            let todayModels = try? await models(token: token, range: bounds.today)
+            if periodModels != nil || todayModels != nil {
                 let assembled = PoolAssembler.assemble(
-                    period: periodModels,
-                    today: todayModels,
+                    period: periodModels ?? [],
+                    today: todayModels ?? [],
                     cursorPercent: percents.cursorPercent,
                     otherPercent: percents.otherPercent
                 )
                 cursor = assembled.cursor
                 other = assembled.other
+                if periodModels == nil {
+                    cursor.periodTokens = nil
+                    cursor.models = []
+                    other.periodTokens = nil
+                    other.models = []
+                }
+                if todayModels == nil {
+                    cursor.todayTokens = nil
+                    other.todayTokens = nil
+                }
             }
         }
         var grok = GrokBotUsage.unknown
@@ -223,12 +233,38 @@ public struct PeriodUsageClient: Sendable {
         )
     }
 
-    private func models(token: String, from start: Date, to end: Date) async throws -> [ModelUsage] {
-        let payload: [String: Any] = [
+    private struct AggregationRange {
+        var start: Date?
+        var end: Date
+        var useBillingCycleStart: Bool
+    }
+
+    /// 响应里没有周期起点时，让服务端按当前账期汇总，避免只剩百分比和到期时间。
+    private func aggregationBounds(percents: PeriodPercents, now: Date, calendar: Calendar) -> (period: AggregationRange, today: AggregationRange)? {
+        let period: AggregationRange
+        if let start = percents.periodStart, start <= now {
+            period = AggregationRange(start: start, end: now, useBillingCycleStart: false)
+        } else if percents.periodEnd != nil || percents.cursorPercent != nil || percents.otherPercent != nil {
+            period = AggregationRange(start: nil, end: now, useBillingCycleStart: true)
+        } else {
+            return nil
+        }
+        let todayStart = calendar.startOfDay(for: now)
+        let today = AggregationRange(start: todayStart, end: now, useBillingCycleStart: false)
+        return (period, today)
+    }
+
+    private func models(token: String, range: AggregationRange) async throws -> [ModelUsage] {
+        var payload: [String: Any] = [
             "teamId": -1,
-            "startDate": Int(start.timeIntervalSince1970 * 1000),
-            "endDate": Int(end.timeIntervalSince1970 * 1000),
+            "endDate": Int(range.end.timeIntervalSince1970 * 1000),
         ]
+        if let start = range.start {
+            payload["startDate"] = Int(start.timeIntervalSince1970 * 1000)
+        }
+        if range.useBillingCycleStart {
+            payload["useMonthlyBillingCycleStart"] = true
+        }
         let body = try JSONSerialization.data(withJSONObject: payload)
         let data = try await request(CursorAPI.aggregatedUsage, token: token, body: body)
         return try AggregationParser.models(data)

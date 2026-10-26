@@ -6,9 +6,9 @@ A macOS menu bar app. Three status items show Cursor Models (CM), Other Models (
 
 ## Download
 
-The current version is [0.2.0](https://github.com/Yeyue56/cgbarstat/releases/tag/v0.2.0), for Apple silicon Macs running macOS 14 or later.
+The current version is [0.2.1](https://github.com/Yeyue56/cgbarstat/releases/tag/v0.2.1), for Apple silicon Macs running macOS 14 or later.
 
-[Download CGBarStat-0.2.0-arm64.zip](https://github.com/Yeyue56/cgbarstat/releases/download/v0.2.0/CGBarStat-0.2.0-arm64.zip)
+[Download CGBarStat-0.2.1-arm64.zip](https://github.com/Yeyue56/cgbarstat/releases/download/v0.2.1/CGBarStat-0.2.1-arm64.zip)
 
 Other versions are listed on [Releases](https://github.com/Yeyue56/cgbarstat/releases).
 
