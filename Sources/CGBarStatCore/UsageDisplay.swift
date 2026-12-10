@@ -119,6 +119,8 @@ public enum RefreshReason: Equatable, Sendable {
     case timer
     case wake
     case panelOpened
+    /// 切换厂商后立刻刷新，不等面板打开的 30 秒间隔。
+    case vendorChanged
 }
 
 public enum RefreshPolicy {
@@ -136,7 +138,7 @@ public enum RefreshPolicy {
 
     public static func shouldRefresh(lastSuccess: Date?, now: Date, reason: RefreshReason) -> Bool {
         switch reason {
-        case .launch, .timer, .wake:
+        case .launch, .timer, .wake, .vendorChanged:
             return true
         case .panelOpened:
             guard let lastSuccess else { return true }

@@ -6,28 +6,67 @@ import CGBarStatCore
 @Observable
 final class AppModel {
     private(set) var display: UsageDisplay
+    private(set) var antigravity: AntigravityDisplay
+    private(set) var vendor: VendorID
     private(set) var phases: [Meter: HoverPhase]
     var onChange: () -> Void = {}
 
-    private var lastSuccess: Date?
+    private var cursorSuccess: Date?
+    private var antigravitySuccess: Date?
+    private var generation = 0
     private let store: any SnapshotPersisting
+    private let antigravityStore: AntigravitySnapshotStore
+    private let selection: VendorSelectionStore
     private let reader: CursorSessionReader
     private let client: PeriodUsageClient
+    private let antigravitySession: AntigravitySessionReader
+    private let antigravityClient: AntigravityUsageClient
 
-    init(store: any SnapshotPersisting, reader: CursorSessionReader, client: PeriodUsageClient) {
+    init(
+        store: any SnapshotPersisting,
+        antigravityStore: AntigravitySnapshotStore,
+        selection: VendorSelectionStore,
+        reader: CursorSessionReader,
+        client: PeriodUsageClient,
+        antigravitySession: AntigravitySessionReader,
+        antigravityClient: AntigravityUsageClient
+    ) {
         self.store = store
+        self.antigravityStore = antigravityStore
+        self.selection = selection
         self.reader = reader
         self.client = client
+        self.antigravitySession = antigravitySession
+        self.antigravityClient = antigravityClient
+        vendor = selection.load()
         phases = Dictionary(uniqueKeysWithValues: Meter.allCases.map { ($0, HoverPhase.idle) })
         if let cached = store.load() {
             display = .ready(cached)
         } else {
             display = .signedOut
         }
+        if let cached = antigravityStore.load() {
+            antigravity = .ready(cached)
+        } else {
+            antigravity = .signedOut
+        }
     }
 
     func labels() -> [StatusItemLabel] {
-        DisplayUpdate.labels(for: display)
+        switch vendor {
+        case .cursor:
+            return DisplayUpdate.labels(for: display)
+        case .antigravity:
+            switch antigravity {
+            case .ready(let snapshot):
+                return [
+                    MenuBarLabel.gemini(snapshot.boards.gemini),
+                    MenuBarLabel.claudeAndGPT(snapshot.boards.other),
+                ]
+            case .signedOut, .loginExpired, .encryptedLogin, .unavailable:
+                return MenuBarLabel.antigravityPlaceholders()
+            }
+        }
     }
 
     func send(_ meter: Meter, _ event: HoverEvent) {
@@ -35,15 +74,50 @@ final class AppModel {
         onChange()
     }
 
+    func select(_ next: VendorID) {
+        guard next != vendor else { return }
+        generation += 1
+        vendor = next
+        selection.save(next)
+        for meter in Meter.allCases {
+            phases[meter] = .idle
+        }
+        onChange()
+        Task { await refresh(reason: .vendorChanged) }
+    }
+
     func refresh(reason: RefreshReason) async {
+        switch vendor {
+        case .cursor:
+            await refreshCursor(reason)
+        case .antigravity:
+            await refreshAntigravity(reason)
+        }
+    }
+
+    func timerInterval() -> TimeInterval {
+        switch vendor {
+        case .cursor:
+            return RefreshPolicy.timerInterval(for: display)
+        case .antigravity:
+            if case .loginExpired = antigravity {
+                return RefreshPolicy.loginExpiredInterval
+            }
+            return RefreshPolicy.timerInterval
+        }
+    }
+
+    private func refreshCursor(_ reason: RefreshReason) async {
+        let started = generation
         let now = Date()
-        guard RefreshPolicy.shouldRefresh(lastSuccess: lastSuccess, now: now, reason: reason) else { return }
+        guard RefreshPolicy.shouldRefresh(lastSuccess: cursorSuccess, now: now, reason: reason) else { return }
         let session: SessionReadResult
         do {
             session = try reader.read()
         } catch {
             return
         }
+        guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
         let token: String
         switch session {
         case .notSignedIn:
@@ -67,19 +141,62 @@ final class AppModel {
                 now: now,
                 calendar: .current
             )
-            // 本地拆出来的 JWT 不是服务端新发的令牌，不能写回 Cursor 原来的键。
+            guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
             if prepared.accessToken != accessToken || prepared.refreshToken != usableRefresh {
                 try? reader.updateTokens(accessToken: prepared.accessToken, refreshToken: prepared.refreshToken)
             }
-            lastSuccess = prepared.snapshot.fetchedAt
+            cursorSuccess = prepared.snapshot.fetchedAt
             let merged = DisplayUpdate.merged(previous: currentSnapshot ?? store.load(), incoming: prepared.snapshot)
             setDisplay(DisplayUpdate.success(merged))
             store.save(merged)
         } catch UsageClientError.loginExpired {
-            // 两个令牌都被拒绝。保留旧百分比会一直显示「数据已过期」，但刷新不会成功。
+            guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
             setDisplay(.loginExpired)
         } catch {
+            guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
             setDisplay(DisplayUpdate.keepingLastSnapshot(current: display, cached: store.load()))
+        }
+    }
+
+    private func refreshAntigravity(_ reason: RefreshReason) async {
+        let started = generation
+        let now = Date()
+        guard RefreshPolicy.shouldRefresh(lastSuccess: antigravitySuccess, now: now, reason: reason) else { return }
+        let session = antigravitySession.read()
+        guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+        let token: String
+        let source: AntigravityLoginSource
+        switch session {
+        case .missing:
+            setAntigravity(.signedOut)
+            return
+        case .sealed:
+            setAntigravity(.encryptedLogin)
+            return
+        case .token(let value, let loginSource):
+            token = value
+            source = loginSource
+        }
+        do {
+            let snapshot = try await antigravityClient.fetch(token: token, source: source, now: now)
+            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            antigravitySuccess = snapshot.fetchedAt
+            setAntigravity(.ready(snapshot))
+            antigravityStore.save(snapshot)
+        } catch UsageClientError.unauthorized {
+            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            setAntigravity(.loginExpired)
+        } catch {
+            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            if case .ready(var previous) = antigravity {
+                previous.stale = true
+                setAntigravity(.ready(previous))
+            } else if var cached = antigravityStore.load() {
+                cached.stale = true
+                setAntigravity(.ready(cached))
+            } else {
+                setAntigravity(.unavailable)
+            }
         }
     }
 
@@ -90,6 +207,11 @@ final class AppModel {
 
     private func setDisplay(_ newValue: UsageDisplay) {
         display = newValue
+        onChange()
+    }
+
+    private func setAntigravity(_ newValue: AntigravityDisplay) {
+        antigravity = newValue
         onChange()
     }
 }

@@ -60,6 +60,8 @@ struct UsagePanelView: View {
             ))
         case .grokBot:
             grok(GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale))
+        case .geminiModels, .claudeGPTModels:
+            EmptyView()
         }
     }
 
@@ -326,7 +328,7 @@ final class NameTooltipController {
     }
 }
 
-private struct ProgressBar: View {
+struct ProgressBar: View {
     var fraction: Double
 
     var body: some View {

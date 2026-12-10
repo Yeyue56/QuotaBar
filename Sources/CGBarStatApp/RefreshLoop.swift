@@ -17,7 +17,7 @@ final class RefreshLoop {
             guard let self else { return }
             await self.model.refresh(reason: .launch)
             while !Task.isCancelled {
-                let wait = RefreshPolicy.timerInterval(for: self.model.display)
+                let wait = self.model.timerInterval()
                 try? await Task.sleep(for: .seconds(wait))
                 await self.model.refresh(reason: .timer)
             }

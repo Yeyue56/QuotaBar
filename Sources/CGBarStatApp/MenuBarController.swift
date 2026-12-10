@@ -12,7 +12,15 @@ final class MenuBarController: NSObject {
         backing: .buffered,
         defer: false
     )
-    private let hosting = NSHostingView(rootView: UsagePanelView(meter: .cursorModels, display: .signedOut, now: Date()))
+    private let hosting = NSHostingView(rootView: MeterHoverRoot(
+        meter: .cursorModels,
+        cursor: .signedOut,
+        antigravity: .signedOut,
+        now: Date()
+    ))
+    private let console = ConsoleController()
+    private var launcher: NSStatusItem?
+    private var shownVendor: VendorID?
     private var outsideMonitor: Any?
     private var tickWork: DispatchWorkItem?
     private var visibleMeter: Meter?
@@ -21,11 +29,40 @@ final class MenuBarController: NSObject {
         self.model = model
         super.init()
         configurePanel()
-        for meter in MeterOrder.creationOrder {
-            entries[meter] = makeEntry(meter)
-        }
+        rebuild(vendor: model.vendor)
         model.onChange = { [weak self] in self?.sync() }
         sync()
+    }
+
+    /// 图标最后创建，所以出现在用量项左侧。切换厂商时整组重建，避免新状态项跑到图标左边。
+    private func rebuild(vendor: VendorID) {
+        if let launcher {
+            NSStatusBar.system.removeStatusItem(launcher)
+        }
+        for entry in entries.values {
+            NSStatusBar.system.removeStatusItem(entry.item)
+        }
+        entries.removeAll()
+        for meter in MeterOrder.creationOrder(for: vendor) {
+            entries[meter] = makeEntry(meter)
+        }
+        let item = NSStatusBar.system.statusItem(withLength: 28)
+        if let button = item.button {
+            if let image = NSApp.applicationIconImage?.copy() as? NSImage {
+                image.size = NSSize(width: 18, height: 18)
+                button.image = image
+            }
+            button.imagePosition = .imageOnly
+            button.setAccessibilityLabel("CGBarStat")
+            button.target = self
+            button.action = #selector(openConsole)
+        }
+        launcher = item
+        shownVendor = vendor
+    }
+
+    @objc private func openConsole() {
+        console.show(model: model)
     }
 
     private func configurePanel() {
@@ -63,7 +100,7 @@ final class MenuBarController: NSObject {
     }
 
     private func makeEntry(_ meter: Meter) -> StatusEntry {
-        let item = NSStatusBar.system.statusItem(withLength: 42)
+        let item = NSStatusBar.system.statusItem(withLength: meter == .claudeGPTModels ? 56 : 42)
         let button = item.button
         button?.title = ""
         let view = TwoLineStatusView(frame: button?.bounds ?? NSRect(x: 0, y: 0, width: 42, height: 22))
@@ -80,17 +117,26 @@ final class MenuBarController: NSObject {
     }
 
     private func sync() {
+        if shownVendor != model.vendor {
+            rebuild(vendor: model.vendor)
+        }
         let labels = model.labels()
-        for (index, meter) in MeterOrder.visualOrder.enumerated() {
+        let order = MeterOrder.visualOrder(for: model.vendor)
+        for (index, meter) in order.enumerated() {
             guard let entry = entries[meter] else { continue }
             entry.view.abbreviation = labels[index].abbreviation
             entry.view.percentText = labels[index].percentText
             entry.item.button?.setAccessibilityLabel(labels[index].accessibilityText)
             entry.view.needsDisplay = true
         }
-        let shown = MeterOrder.visualOrder.first { model.phases[$0]?.showsPanel == true }
+        let shown = order.first { model.phases[$0]?.showsPanel == true }
         if let shown, let entry = entries[shown], let button = entry.item.button {
-            hosting.rootView = UsagePanelView(meter: shown, display: model.display, now: Date())
+            hosting.rootView = MeterHoverRoot(
+                meter: shown,
+                cursor: model.display,
+                antigravity: model.antigravity,
+                now: Date()
+            )
             position(panel, relativeTo: button)
             if !panel.isVisible {
                 panel.orderFrontRegardless()
@@ -109,7 +155,7 @@ final class MenuBarController: NSObject {
         }
         // pendingShow 还不显示面板，但仍要排 tick，否则 0.18 秒后不会进入 preview。
         if shown == nil {
-            let waiting = MeterOrder.visualOrder.first { meter in
+            let waiting = order.first { meter in
                 if case .pendingShow = model.phases[meter] { return true }
                 return false
             }
