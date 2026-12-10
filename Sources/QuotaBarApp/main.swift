@@ -1,9 +1,9 @@
 import AppKit
-import CGBarStatCore
+import QuotaBarCore
 
 /// LSUIElement 与 accessory 同时设置，应用不进入 Dock。
 @main
-enum CGBarStatMain {
+enum QuotaBarMain {
     @MainActor
     private static var delegate: AppDelegate?
 
@@ -32,8 +32,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let session = URLSession(configuration: configuration, delegate: redirects, delegateQueue: nil)
         let model = AppModel(
             store: UserDefaultsSnapshotStore(),
+            antigravityStore: AntigravitySnapshotStore(),
+            selection: VendorSelectionStore(),
             reader: CursorSessionReader(),
-            client: PeriodUsageClient(http: URLSessionHTTP(session: session))
+            client: PeriodUsageClient(http: URLSessionHTTP(session: session)),
+            antigravitySession: AntigravityLiveSession.reader(),
+            antigravityClient: AntigravityUsageClient(http: URLSessionHTTP(session: session))
         )
         self.model = model
         menuBar = MenuBarController(model: model)

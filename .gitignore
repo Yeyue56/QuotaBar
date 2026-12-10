@@ -3,6 +3,8 @@
 .swiftpm/
 DerivedData/
 *.xcuserstate
+QuotaBar.app/
+QuotaBar.zip
 CGBarStat.app/
 CGBarStat.zip
 .superpowers/

@@ -1,5 +1,5 @@
 import XCTest
-@testable import CGBarStatCore
+@testable import QuotaBarCore
 
 final class UsageDisplayTests: XCTestCase {
     func testSignedOutKeepsThreeAbbreviations() {
@@ -46,6 +46,25 @@ final class UsageDisplayTests: XCTestCase {
         XCTAssertEqual(merged.grokBot.percent, 10)
         XCTAssertTrue(merged.grokStale)
         XCTAssertEqual(merged.periodEnd, Date(timeIntervalSince1970: 2_000))
+    }
+
+    func testMergeKeepsModelRowsWhenIncomingPercentHasNoTokens() {
+        var previous = sample(cursor: 2, grok: 2, cursorStale: false, grokStale: false)
+        previous.cursorModels.models = [ModelUsage(name: "grok-4.7-high", tokens: 82_523_255)]
+        previous.cursorModels.periodTokens = 82_523_255
+        previous.cursorModels.todayTokens = 800_000
+        var incoming = sample(cursor: 5, grok: 2, cursorStale: false, grokStale: false)
+        incoming.cursorModels = ModelPool(percent: 5.7, periodTokens: nil, todayTokens: nil, models: [])
+        incoming.otherModels = ModelPool(percent: 0, periodTokens: nil, todayTokens: nil, models: [])
+        incoming.periodEnd = Date(timeIntervalSince1970: 5_000)
+        let merged = DisplayUpdate.merged(previous: previous, incoming: incoming)
+        XCTAssertEqual(merged.cursorModels.percent, 5.7)
+        XCTAssertEqual(merged.cursorModels.periodTokens, 82_523_255)
+        XCTAssertEqual(merged.cursorModels.todayTokens, 800_000)
+        XCTAssertEqual(merged.cursorModels.models.map(\.name), ["grok-4.7-high"])
+        XCTAssertEqual(merged.otherModels.percent, 0)
+        XCTAssertEqual(merged.otherModels.periodTokens, 500)
+        XCTAssertFalse(merged.cursorStale)
     }
 
     func testMergeReplacesPoolsWhenRenewedPlanHasPercents() {

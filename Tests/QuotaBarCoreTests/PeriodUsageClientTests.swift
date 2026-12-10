@@ -1,5 +1,5 @@
 import XCTest
-@testable import CGBarStatCore
+@testable import QuotaBarCore
 
 final class PeriodUsageClientTests: XCTestCase {
     func testFetchesPercentsTokensAndGrokBot() async throws {
@@ -341,11 +341,79 @@ final class PeriodUsageClientTests: XCTestCase {
             calendar: .current
         )
         XCTAssertEqual(snapshot.cursorModels.percent, 10)
+        XCTAssertEqual(snapshot.cursorModels.periodTokens, 0)
         XCTAssertEqual(snapshot.grokBot.allowance, .unknown)
         XCTAssertNil(snapshot.grokBot.percent)
         XCTAssertTrue(snapshot.grokStale)
         XCTAssertFalse(snapshot.cursorStale)
     }
+
+    func testPeriodModelsRemainWhenTodayAggregationFails() async throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let todayStart = Int(calendar.startOfDay(for: now).timeIntervalSince1970 * 1000)
+        let http = ScriptedHTTP { request in
+            let path = request.url?.path ?? ""
+            if path.hasSuffix("GetCurrentPeriodUsage") {
+                let body = #"{"billingCycleStart":"2026-04-02T00:00:00Z","billingCycleEnd":"2027-02-02T00:00:00Z","planUsage":{"autoPercentUsed":5.7,"apiPercentUsed":0}}"#
+                return HTTPResponse(statusCode: 200, data: Data(body.utf8))
+            }
+            if path.hasSuffix("GetAggregatedUsageEvents") {
+                let body = String(data: request.httpBody ?? Data(), encoding: .utf8) ?? ""
+                if body.contains("\"startDate\""), jsonInt(body, key: "startDate") == todayStart {
+                    return HTTPResponse(statusCode: 500, data: Data())
+                }
+                let rows = #"{"aggregations":[{"modelIntent":"grok-4.7-high","inputTokens":"82523255"}]}"#
+                return HTTPResponse(statusCode: 200, data: Data(rows.utf8))
+            }
+            return HTTPResponse(statusCode: 200, data: Data(#"{"usagePercent":2,"hasNonZeroIncludedLimit":true}"#.utf8))
+        }
+        let snapshot = try await PeriodUsageClient(http: http, now: { now }).fetch(token: "test-token", now: now, calendar: calendar)
+        XCTAssertEqual(snapshot.cursorModels.percent, 5.7)
+        XCTAssertEqual(snapshot.cursorModels.periodTokens, 82_523_255)
+        XCTAssertEqual(snapshot.cursorModels.models.map(\.name), ["grok-4.7-high"])
+        XCTAssertNil(snapshot.cursorModels.todayTokens)
+        XCTAssertEqual(snapshot.periodEnd, ISO8601DateFormatter().date(from: "2027-02-02T00:00:00Z"))
+    }
+
+    func testMissingCycleStartStillRequestsBillingCycleAggregation() async throws {
+        let log = RequestLog()
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let http = ScriptedHTTP { request in
+            log.append(request)
+            let path = request.url?.path ?? ""
+            if path.hasSuffix("GetCurrentPeriodUsage") {
+                let body = #"{"billingCycleEnd":"2027-02-02T00:00:00Z","planUsage":{"autoPercentUsed":5.7,"apiPercentUsed":0}}"#
+                return HTTPResponse(statusCode: 200, data: Data(body.utf8))
+            }
+            if path.hasSuffix("GetAggregatedUsageEvents") {
+                let body = String(data: request.httpBody ?? Data(), encoding: .utf8) ?? ""
+                if body.contains("useMonthlyBillingCycleStart") {
+                    let rows = #"{"aggregations":[{"modelIntent":"grok-4.7-high","outputTokens":1000}]}"#
+                    return HTTPResponse(statusCode: 200, data: Data(rows.utf8))
+                }
+                return HTTPResponse(statusCode: 200, data: Data(#"{"aggregations":[]}"#.utf8))
+            }
+            return HTTPResponse(statusCode: 500, data: Data())
+        }
+        let snapshot = try await PeriodUsageClient(http: http, now: { now }).fetch(token: "test-token", now: now, calendar: .current)
+        XCTAssertEqual(snapshot.cursorModels.periodTokens, 1000)
+        XCTAssertEqual(snapshot.cursorModels.models.first?.name, "grok-4.7-high")
+        let periodBody = log.all().compactMap { request -> String? in
+            guard request.url?.path.hasSuffix("GetAggregatedUsageEvents") == true else { return nil }
+            return String(data: request.httpBody ?? Data(), encoding: .utf8)
+        }.first { $0.contains("useMonthlyBillingCycleStart") }
+        XCTAssertNotNil(periodBody)
+        XCTAssertFalse(periodBody?.contains("startDate") == true)
+    }
+}
+
+private func jsonInt(_ body: String, key: String) -> Int? {
+    guard let range = body.range(of: "\"\(key)\":") else { return nil }
+    let tail = body[range.upperBound...]
+    let digits = tail.prefix { $0.isNumber }
+    return Int(digits)
 }
 
 private final class RequestLog: @unchecked Sendable {

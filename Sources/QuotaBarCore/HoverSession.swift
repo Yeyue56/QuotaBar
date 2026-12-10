@@ -92,17 +92,32 @@ public enum HoverReducer {
     }
 }
 
-public enum Meter: String, CaseIterable, Equatable, Sendable, Codable {
+public enum Meter: String, CaseIterable, Equatable, Sendable, Codable, Hashable {
     case cursorModels
     case otherModels
     case grokBot
+    case geminiModels
+    case claudeGPTModels
 }
 
 public enum MeterOrder {
-    /// 菜单栏从左到右阅读的顺序。
+    /// 菜单栏从左到右阅读的顺序。Cursor 仍是这三项。
     public static let visualOrder: [Meter] = [.cursorModels, .otherModels, .grokBot]
     /// NSStatusItem 后创建的出现在更左侧，因此按视觉顺序的反方向创建。
     public static let creationOrder: [Meter] = [.grokBot, .otherModels, .cursorModels]
+
+    public static func visualOrder(for vendor: VendorID) -> [Meter] {
+        switch vendor {
+        case .cursor:
+            return visualOrder
+        case .antigravity:
+            return [.geminiModels, .claudeGPTModels]
+        }
+    }
+
+    public static func creationOrder(for vendor: VendorID) -> [Meter] {
+        Array(visualOrder(for: vendor).reversed())
+    }
 }
 
 public enum MeterFocus {

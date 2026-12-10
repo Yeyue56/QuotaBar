@@ -3,19 +3,19 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>
-  <string>CGBarStat</string>
+  <string>QuotaBar</string>
   <key>CFBundleDisplayName</key>
-  <string>CGBarStat</string>
+  <string>QuotaBar</string>
   <key>CFBundleIdentifier</key>
-  <string>dev.cgbarstat.mac</string>
+  <string>dev.quotabar.mac</string>
   <key>CFBundleVersion</key>
-  <string>2</string>
+  <string>3</string>
   <key>CFBundleShortVersionString</key>
-  <string>0.2.0</string>
+  <string>0.2.1</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleExecutable</key>
-  <string>CGBarStatApp</string>
+  <string>QuotaBarApp</string>
   <key>CFBundleIconFile</key>
   <string>AppIcon</string>
   <key>LSMinimumSystemVersion</key>

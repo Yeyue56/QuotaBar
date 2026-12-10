@@ -1,5 +1,5 @@
 import Foundation
-import CGBarStatCore
+import QuotaBarCore
 
 /// 拒绝 URLSession 自动重定向，避免令牌被送到允许名单以外的主机。
 final class RefuseRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {

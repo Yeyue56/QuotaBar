@@ -1,5 +1,5 @@
 import XCTest
-@testable import CGBarStatCore
+@testable import QuotaBarCore
 
 final class HoverSessionTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_000)

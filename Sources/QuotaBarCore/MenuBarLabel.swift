@@ -76,6 +76,21 @@ public struct StatusItemLabel: Equatable, Sendable {
 }
 
 public enum MenuBarLabel {
+    public static func antigravityPlaceholders() -> [StatusItemLabel] {
+        [
+            item(abbreviation: "GM", percent: nil, name: "Gemini Models"),
+            item(abbreviation: "CGM", percent: nil, name: "Claude and GPT models"),
+        ]
+    }
+
+    public static func gemini(_ pool: AntigravityPool) -> StatusItemLabel {
+        item(abbreviation: "GM", percent: pool.usedPercent, name: "Gemini Models")
+    }
+
+    public static func claudeAndGPT(_ pool: AntigravityPool) -> StatusItemLabel {
+        item(abbreviation: "CGM", percent: pool.usedPercent, name: "Claude and GPT models")
+    }
+
     public static func placeholders() -> [StatusItemLabel] {
         [
             item(abbreviation: "CM", percent: nil, name: "Cursor Models"),
