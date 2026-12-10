@@ -14,6 +14,10 @@ public struct RawQuotaBucket: Equatable, Sendable {
     public var usedPercent: Double?
     public var remainingAmount: String?
     public var modelKeys: [String]
+    /// 汇总接口的池标识，例如 `gemini-5h`、`3p-weekly`。不是模型名。
+    public var bucketID: String?
+    /// 所在分组的名称，例如 “Gemini Models”。桶自己的窗口名不能拿来当分组。
+    public var groupName: String?
 
     public init(
         duration: TimeInterval?,
@@ -22,7 +26,9 @@ public struct RawQuotaBucket: Equatable, Sendable {
         remainingFraction: Double?,
         usedPercent: Double?,
         remainingAmount: String?,
-        modelKeys: [String]
+        modelKeys: [String],
+        bucketID: String? = nil,
+        groupName: String? = nil
     ) {
         self.duration = duration
         self.windowName = windowName
@@ -31,6 +37,8 @@ public struct RawQuotaBucket: Equatable, Sendable {
         self.usedPercent = usedPercent
         self.remainingAmount = remainingAmount
         self.modelKeys = modelKeys
+        self.bucketID = bucketID
+        self.groupName = groupName
     }
 }
 
@@ -49,10 +57,17 @@ public struct RawModelUsage: Equatable, Sendable {
 public struct AntigravityModel: Equatable, Sendable, Codable {
     public var name: String
     public var usage: Int?
+    public var key: String
+    /// 该模型自己的已用比例，0 到 1。没有 Tokens 计数时，进度条用这个比例。
+    public var usedFraction: Double?
+    public var resetAt: Date?
 
-    public init(name: String, usage: Int?) {
+    public init(name: String, usage: Int?, key: String = "", usedFraction: Double? = nil, resetAt: Date? = nil) {
         self.name = name
         self.usage = usage
+        self.key = key
+        self.usedFraction = usedFraction
+        self.resetAt = resetAt
     }
 }
 
@@ -73,12 +88,20 @@ public struct AntigravityPool: Equatable, Sendable, Codable {
     public var fiveHour: QuotaWindow?
     public var weekly: QuotaWindow?
     public var models: [AntigravityModel]
+    public var periodTokens: Int?
 
-    public init(usedPercent: Double?, fiveHour: QuotaWindow?, weekly: QuotaWindow?, models: [AntigravityModel]) {
+    public init(
+        usedPercent: Double?,
+        fiveHour: QuotaWindow?,
+        weekly: QuotaWindow?,
+        models: [AntigravityModel],
+        periodTokens: Int? = nil
+    ) {
         self.usedPercent = usedPercent
         self.fiveHour = fiveHour
         self.weekly = weekly
         self.models = models
+        self.periodTokens = periodTokens
     }
 
     public static let empty = AntigravityPool(usedPercent: nil, fiveHour: nil, weekly: nil, models: [])
@@ -132,7 +155,7 @@ public enum AntigravityQuota {
 
         for bucket in buckets {
             guard let kind = window(of: bucket) else { continue }
-            switch pool(for: bucket.modelKeys) {
+            switch target(of: bucket) {
             case .gemini:
                 assign(bucket, kind: kind, to: &gemini)
             case .other:
@@ -171,15 +194,20 @@ public enum AntigravityQuota {
             if (4 * 3600)...(6 * 3600) ~= duration { return .fiveHour }
             if (6 * 86_400)...(8 * 86_400) ~= duration { return .weekly }
         }
-        guard let name = bucket.windowName?.lowercased() else { return nil }
-        if name.contains("5-hour") || name.contains("5 hour") || name.contains("5h")
-            || name.contains("five-hour") || name.contains("five hour") || name.contains("5小时") {
-            return .fiveHour
-        }
-        if name.contains("week") || name.contains("每周") {
-            return .weekly
-        }
+        let names = [bucket.bucketID, bucket.windowName].compactMap { $0?.lowercased() }
+        if names.contains(where: isFiveHourName) { return .fiveHour }
+        if names.contains(where: isWeeklyName) { return .weekly }
         return nil
+    }
+
+    /// 先看全部名称里的 5 小时，避免带 `week` 的标识抢先归类。
+    private static func isFiveHourName(_ name: String) -> Bool {
+        name.contains("5-hour") || name.contains("5 hour") || name.contains("5h")
+            || name.contains("five-hour") || name.contains("five hour") || name.contains("5小时")
+    }
+
+    private static func isWeeklyName(_ name: String) -> Bool {
+        name.contains("week") || name.contains("每周")
     }
 
     public static func isGemini(_ value: String) -> Bool {
@@ -202,6 +230,19 @@ public enum AntigravityQuota {
         case other
         case mixed
         case account
+    }
+
+    /// `gemini-` 与 `3p-` 是汇总接口的两池，没有模型名时也不能当成账户级配额灌进两边。
+    private static func target(of bucket: RawQuotaBucket) -> PoolTarget {
+        if let id = bucket.bucketID?.lowercased() {
+            if id.hasPrefix("gemini-") { return .gemini }
+            if id.hasPrefix("3p-") { return .other }
+        }
+        if let group = bucket.groupName?.lowercased() {
+            if group.contains("gemini") { return .gemini }
+            if group.contains("claude") || group.contains("gpt") { return .other }
+        }
+        return pool(for: bucket.modelKeys)
     }
 
     private static func pool(for keys: [String]) -> PoolTarget {
@@ -254,7 +295,8 @@ public enum AntigravityQuota {
             remainingFraction: window.remainingFraction,
             usedPercent: nil,
             remainingAmount: window.remainingAmount,
-            modelKeys: []
+            modelKeys: [],
+            bucketID: nil
         )
     }
 
@@ -263,7 +305,12 @@ public enum AntigravityQuota {
             if lhs.usage != rhs.usage { return (lhs.usage ?? 0) > (rhs.usage ?? 0) }
             return lhs.name < rhs.name
         }
-        let missing = models.filter { $0.usage == nil }.sorted { $0.name < $1.name }
+        let missing = models.filter { $0.usage == nil }.sorted { lhs, rhs in
+            let left = lhs.usedFraction ?? -1
+            let right = rhs.usedFraction ?? -1
+            if left != right { return left > right }
+            return lhs.name < rhs.name
+        }
         let zero = models.filter { $0.usage == 0 }.sorted { $0.name < $1.name }
         return positive + missing + zero
     }
@@ -286,30 +333,77 @@ public struct AntigravityModelRow: Equatable, Sendable {
 }
 
 public enum AntigravityPanelCopy {
-    /// 占比分母只算用量大于 0 的模型。缺失用量保持「—」，不写成 0。
-    public static func modelRows(models: [AntigravityModel]) -> [AntigravityModelRow] {
+    /// 只列出有用量的模型。和 5 小时窗口同一百分比的目录项是共用配额，不是这个模型自己用过。
+    public static func modelRows(models: [AntigravityModel], sharedUsedPercent: Double? = nil) -> [AntigravityModelRow] {
         let ordered = AntigravityQuota.sorted(models)
         let total = ordered.compactMap(\.usage).filter { $0 > 0 }.reduce(0, +)
-        return ordered.map { model in
-            let amount = model.usage.map(String.init) ?? "—"
-            guard let usage = model.usage, usage > 0, total > 0 else {
+        return ordered.compactMap { model in
+            if isCatalogOnly(model) { return nil }
+            if echoesSharedWindow(model, sharedUsedPercent: sharedUsedPercent) { return nil }
+            if let usage = model.usage, usage > 0, total > 0 {
+                let fraction = min(1, max(0, Double(usage) / Double(total)))
                 return AntigravityModelRow(
                     name: model.name,
-                    fraction: 0,
-                    percentText: "—",
-                    amountText: amount,
-                    showsBar: false
+                    fraction: fraction,
+                    percentText: PercentText.format(Double(usage) / Double(total) * 100),
+                    amountText: TokenQuantity.format(usage),
+                    showsBar: true
                 )
             }
-            let fraction = min(1, max(0, Double(usage) / Double(total)))
-            return AntigravityModelRow(
-                name: model.name,
-                fraction: fraction,
-                percentText: PercentText.format(Double(usage) / Double(total) * 100),
-                amountText: amount,
-                showsBar: true
-            )
+            if let used = model.usedFraction, used.isFinite, (0...1).contains(used), used > 0 {
+                return AntigravityModelRow(
+                    name: model.name,
+                    fraction: used,
+                    percentText: PercentText.format(used * 100),
+                    amountText: "—",
+                    showsBar: true
+                )
+            }
+            return nil
         }
+    }
+
+    /// 目录把整池的已用比例抄到每个已开通模型上。没有单独计数时，这不能表示该模型被使用过。
+    private static func echoesSharedWindow(_ model: AntigravityModel, sharedUsedPercent: Double?) -> Bool {
+        guard model.usage == nil || model.usage == 0 else { return false }
+        guard let sharedUsedPercent, let used = model.usedFraction, used.isFinite else { return false }
+        return abs(used * 100 - sharedUsedPercent) < 0.15
+    }
+
+    /// 补全和内部对话模型不是用户可选的用量行。
+    private static func isCatalogOnly(_ model: AntigravityModel) -> Bool {
+        let key = model.key.lowercased()
+        let name = model.name.lowercased()
+        return key.hasPrefix("tab_") || key.hasPrefix("chat_") || name.hasPrefix("tab_") || name.hasPrefix("chat_")
+    }
+
+    /// 汇总没有 Gemini 的 5 小时窗口时，用模型配额里已用比例最高的一条补上，避免 GM 空白。
+    public static func applying(models: [AntigravityModel], to boards: AntigravityBoards) -> AntigravityBoards {
+        var gemini = boards.gemini
+        var other = boards.other
+        for model in models {
+            if AntigravityQuota.isGemini(model.key) || AntigravityQuota.isGemini(model.name) {
+                gemini.models.append(model)
+            } else {
+                other.models.append(model)
+            }
+        }
+        gemini.models = AntigravityQuota.sorted(gemini.models)
+        other.models = AntigravityQuota.sorted(other.models)
+        fillFiveHourIfNeeded(&gemini)
+        fillFiveHourIfNeeded(&other)
+        return AntigravityBoards(gemini: gemini, other: other)
+    }
+
+    private static func fillFiveHourIfNeeded(_ pool: inout AntigravityPool) {
+        guard pool.fiveHour == nil else { return }
+        let tightest = pool.models.compactMap { model -> (Double, Date?)? in
+            guard let used = model.usedFraction, used.isFinite, (0...1).contains(used) else { return nil }
+            return (used, model.resetAt)
+        }.max { $0.0 < $1.0 }
+        guard let tightest else { return }
+        pool.usedPercent = tightest.0 * 100
+        pool.fiveHour = QuotaWindow(remainingFraction: 1 - tightest.0, remainingAmount: nil, resetAt: tightest.1)
     }
 
     public static func remainingText(fraction: Double?, amount: String?) -> String {
@@ -329,7 +423,10 @@ public enum AntigravityPanelCopy {
         }
     }
 
-    public static func resetText(now: Date, resetAt: Date?) -> String {
+    public static func resetText(now: Date, resetAt: Date?, remainingFraction: Double? = nil) -> String {
+        if resetAt == nil, let remainingFraction, remainingFraction >= 0.9999 {
+            return "未开始计时"
+        }
         let countdown = ResetCountdown.text(now: now, resetAt: resetAt)
         guard resetAt != nil else { return countdown }
         return countdown + "后重置"

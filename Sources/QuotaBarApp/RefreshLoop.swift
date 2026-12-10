@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import CGBarStatCore
+import QuotaBarCore
 
 @MainActor
 final class RefreshLoop {

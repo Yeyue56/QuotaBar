@@ -1,5 +1,5 @@
 import XCTest
-@testable import CGBarStatCore
+@testable import QuotaBarCore
 
 /// 验证 Antigravity 的名称归类、5 小时已用百分比、窗口取舍和模型占比。
 final class AntigravityQuotaTests: XCTestCase {
@@ -145,13 +145,18 @@ final class AntigravityQuotaTests: XCTestCase {
             AntigravityModel(name: "Unknown", usage: nil),
             AntigravityModel(name: "Zero", usage: 0),
         ])
-        XCTAssertEqual(rows.map(\.name), ["Gemini", "Gemini Tiny", "Unknown", "Zero"])
+        XCTAssertEqual(rows.map(\.name), ["Gemini", "Gemini Tiny"])
         XCTAssertEqual(rows[0].percentText, "75.0%")
         XCTAssertTrue(rows[0].showsBar)
-        XCTAssertFalse(rows[2].showsBar)
-        XCTAssertEqual(rows[2].amountText, "—")
-        XCTAssertEqual(rows[3].amountText, "0")
-        XCTAssertFalse(rows[3].showsBar)
+        XCTAssertEqual(
+            AntigravityPanelCopy.modelRows(models: [
+                AntigravityModel(name: "Idle", usage: nil, usedFraction: 0),
+                AntigravityModel(name: "tab_flash_lite_preview", usage: nil, key: "tab_flash_lite_preview", usedFraction: 0.2),
+                AntigravityModel(name: "Gemini 3 Flash", usage: nil, usedFraction: 0.273),
+                AntigravityModel(name: "Gemini Own", usage: nil, usedFraction: 0.5),
+            ], sharedUsedPercent: 27.3).map(\.name),
+            ["Gemini Own"]
+        )
     }
 
     func testStaleResponseIsDroppedWhenTheVendorGenerationChanged() {

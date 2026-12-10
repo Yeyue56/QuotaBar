@@ -24,7 +24,7 @@ public enum RefreshGate {
 
 /// UserDefaults 读写是线程安全的。这里没有令牌。
 public struct VendorSelectionStore: @unchecked Sendable {
-    public static let key = "cgbarstat.vendorID"
+    public static let key = "quotabar.vendorID"
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {

@@ -20,10 +20,23 @@ public enum AntigravityLoginSource: String, Codable, Sendable {
     }
 }
 
+/// 只留在内存里的登录材料。refresh token 用来向 Google 换新的 access token，不写回钥匙串。
+public struct AntigravityCredential: Equatable, Sendable {
+    public var accessToken: String
+    public var refreshToken: String?
+    public var expiry: Date?
+
+    public init(accessToken: String, refreshToken: String?, expiry: Date?) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.expiry = expiry
+    }
+}
+
 public enum AntigravityLoginRead: Equatable, Sendable {
     case missing
     case sealed
-    case token(String, AntigravityLoginSource)
+    case token(AntigravityCredential, AntigravityLoginSource)
 }
 
 public enum AntigravitySessionResolver {
@@ -41,18 +54,60 @@ public enum AntigravityDesktopToken {
     public static let keychainService = "gemini"
     public static let keychainAccount = "antigravity"
 
-    /// 钥匙串里的值是 `go-keyring-base64:` 加一份 JSON。只取出 access token。
-    public static func accessToken(from stored: String) -> String? {
+    /// 钥匙串里的值是 `go-keyring-base64:` 加一份 JSON。同时保留 refresh token 和到期时间，供内存中续期。
+    public static func credential(from stored: String) -> AntigravityCredential? {
         guard stored.hasPrefix(prefix) else { return nil }
         let encoded = String(stored.dropFirst(prefix.count))
         guard let data = Data(base64Encoded: encoded),
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let token = root["token"] as? [String: Any],
-              let access = token["access_token"] as? String else {
+              let token = root["token"] as? [String: Any] else {
             return nil
         }
-        let trimmed = access.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+        return credential(fromToken: token)
+    }
+
+    public static func accessToken(from stored: String) -> String? {
+        let access = credential(from: stored)?.accessToken ?? ""
+        return access.isEmpty ? nil : access
+    }
+
+    static func credential(fromToken token: [String: Any]) -> AntigravityCredential? {
+        let access = (token["access_token"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let refresh = (token["refresh_token"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let credential = AntigravityCredential(
+            accessToken: access,
+            refreshToken: refresh?.isEmpty == false ? refresh : nil,
+            expiry: absoluteExpiry(token["expiry"]) ?? relativeExpiry(token["expires_in"]).map { Date().addingTimeInterval($0) }
+        )
+        guard !credential.accessToken.isEmpty || credential.refreshToken != nil else { return nil }
+        return credential
+    }
+
+    /// `expiry` 是绝对时间。`expires_in` 是从读取时刻起的秒数。
+    private static func absoluteExpiry(_ value: Any?) -> Date? {
+        if let string = value as? String {
+            let formatter = ISO8601DateFormatter()
+            formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            if let date = formatter.date(from: string) { return date }
+            formatter.formatOptions = [.withInternetDateTime]
+            return formatter.date(from: string)
+        }
+        if let number = value as? NSNumber {
+            let raw = number.doubleValue
+            guard raw.isFinite else { return nil }
+            if raw > 1_000_000_000_000 { return Date(timeIntervalSince1970: raw / 1000) }
+            if raw > 1_000_000_000 { return Date(timeIntervalSince1970: raw) }
+        }
+        return nil
+    }
+
+    private static func relativeExpiry(_ value: Any?) -> TimeInterval? {
+        if let number = value as? NSNumber {
+            let raw = number.doubleValue
+            return raw.isFinite && raw > 0 && raw < 1_000_000_000 ? raw : nil
+        }
+        if let string = value as? String, let raw = TimeInterval(string), raw > 0 { return raw }
+        return nil
     }
 }
 
@@ -91,8 +146,8 @@ public enum AntigravityLiveSession {
         case .denied:
             return .sealed
         case .value(let stored):
-            guard let token = AntigravityDesktopToken.accessToken(from: stored) else { return .missing }
-            return .token(token, .desktop)
+            guard let credential = AntigravityDesktopToken.credential(from: stored) else { return .missing }
+            return .token(credential, .desktop)
         }
     }
 
@@ -112,31 +167,33 @@ public enum AntigravityLiveSession {
             return .sealed
         case .value(let password):
             guard let plain = ChromiumSafeStorage.openV10(payload, password: password),
-                  let token = accessToken(in: plain) else {
+                  let credential = credential(in: plain) else {
                 return .sealed
             }
-            return .token(token, .ide)
+            return .token(credential, .ide)
         }
     }
 
-    private static func accessToken(in plain: String) -> String? {
-        if let token = AntigravityDesktopToken.accessToken(from: plain) { return token }
+    private static func credential(in plain: String) -> AntigravityCredential? {
+        if let credential = AntigravityDesktopToken.credential(from: plain) { return credential }
         guard let data = plain.data(using: .utf8),
               let root = try? JSONSerialization.jsonObject(with: data) else {
             return nil
         }
-        return firstAccessToken(in: root)
+        return firstCredential(in: root)
     }
 
-    private static func firstAccessToken(in value: Any) -> String? {
+    private static func firstCredential(in value: Any) -> AntigravityCredential? {
         if let dict = value as? [String: Any] {
-            if let token = dict["access_token"] as? String, !token.isEmpty { return token }
+            if dict["access_token"] != nil || dict["refresh_token"] != nil {
+                if let credential = AntigravityDesktopToken.credential(fromToken: dict) { return credential }
+            }
             for child in dict.values {
-                if let found = firstAccessToken(in: child) { return found }
+                if let found = firstCredential(in: child) { return found }
             }
         } else if let list = value as? [Any] {
             for child in list {
-                if let found = firstAccessToken(in: child) { return found }
+                if let found = firstCredential(in: child) { return found }
             }
         }
         return nil

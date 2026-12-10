@@ -1,5 +1,5 @@
 import AppKit
-import CGBarStatCore
+import QuotaBarCore
 import SwiftUI
 
 struct UsagePanelView: View {
@@ -9,22 +9,69 @@ struct UsagePanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            switch display {
-            case .signedOut:
-                Text("未检测到本机 Cursor 登录")
-            case .loginExpired:
-                Text("本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。")
-            case .encryptedLogin:
-                Text("本机 Cursor 登录已加密。请允许 CGBarStat 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。")
-            case .unavailable:
-                Text("用量暂时无法更新")
-            case .ready(let snapshot):
+            if let message = CursorPanelMessage.text(for: display) {
+                Text(message)
+            } else if case .ready(let snapshot) = display {
                 ready(snapshot)
             }
         }
         .padding(14)
         .frame(width: panelWidth, alignment: .leading)
     }
+
+    private var panelWidth: CGFloat {
+        if case .ready = display, meter == .grokBot {
+            return 260
+        }
+        return 320
+    }
+
+    @ViewBuilder
+    private func ready(_ snapshot: UsageSnapshot) -> some View {
+        switch meter {
+        case .cursorModels:
+            CursorPoolContentView(model: PoolPanelCopy.make(
+                pool: snapshot.cursorModels,
+                isStale: snapshot.cursorStale,
+                now: now,
+                periodEnd: snapshot.periodEnd
+            ))
+        case .otherModels:
+            CursorPoolContentView(model: PoolPanelCopy.make(
+                pool: snapshot.otherModels,
+                isStale: snapshot.cursorStale,
+                now: now,
+                periodEnd: snapshot.periodEnd
+            ))
+        case .grokBot:
+            GrokBotContentView(model: GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale))
+        case .geminiModels, .claudeGPTModels:
+            EmptyView()
+        }
+    }
+}
+
+enum CursorPanelMessage {
+    static func text(for display: UsageDisplay) -> String? {
+        switch display {
+        case .signedOut:
+            return "未检测到本机 Cursor 登录"
+        case .loginExpired:
+            return "本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。"
+        case .encryptedLogin:
+            return "本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。"
+        case .unavailable:
+            return "用量暂时无法更新"
+        case .ready:
+            return nil
+        }
+    }
+}
+
+struct CursorPoolContentView: View {
+    var model: PoolPanelModel
+    var showExpiry: Bool = true
+    var showStale: Bool = true
 
     /// “100.0%” 在当前正文字号下约 45pt。写死 44pt 时百分号会被挤到下一行。
     private var modelPercentWidth: CGFloat {
@@ -34,38 +81,7 @@ struct UsagePanelView: View {
         return ceil(width) + 2
     }
 
-    private var panelWidth: CGFloat {
-        if case .ready = display, meter == .grokBot {
-            return 220
-        }
-        return 320
-    }
-
-    @ViewBuilder
-    private func ready(_ snapshot: UsageSnapshot) -> some View {
-        switch meter {
-        case .cursorModels:
-            pool(PoolPanelCopy.make(
-                pool: snapshot.cursorModels,
-                isStale: snapshot.cursorStale,
-                now: now,
-                periodEnd: snapshot.periodEnd
-            ))
-        case .otherModels:
-            pool(PoolPanelCopy.make(
-                pool: snapshot.otherModels,
-                isStale: snapshot.cursorStale,
-                now: now,
-                periodEnd: snapshot.periodEnd
-            ))
-        case .grokBot:
-            grok(GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale))
-        case .geminiModels, .claudeGPTModels:
-            EmptyView()
-        }
-    }
-
-    private func pool(_ model: PoolPanelModel) -> some View {
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(model.percentText).font(.title.monospacedDigit())
@@ -78,36 +94,47 @@ struct UsagePanelView: View {
                 Text(model.todayTokensText).monospacedDigit()
             }
             .font(.body)
-            ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: 8) {
-                    ModelNameLabel(name: row.name)
-                    ProgressBar(fraction: row.fraction)
-                    Text(row.percentText)
-                        .lineLimit(1)
-                        .frame(width: modelPercentWidth, alignment: .trailing)
-                    Text(row.tokensText).frame(width: 56, alignment: .trailing)
+            if !model.rows.isEmpty {
+                Divider()
+                ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
+                    HStack(spacing: 8) {
+                        ModelNameLabel(name: row.name)
+                        ProgressBar(fraction: row.fraction)
+                        Text(row.percentText)
+                            .lineLimit(1)
+                            .frame(width: modelPercentWidth, alignment: .trailing)
+                        Text(row.tokensText).frame(width: 56, alignment: .trailing)
+                    }
+                    .font(.callout.monospacedDigit())
                 }
-                .font(.callout.monospacedDigit())
             }
-            if let expiry = model.expiryText {
-                Text(expiry).font(.body)
+            if showExpiry, let expiry = model.expiryText {
+                Text(expiry).font(.callout).foregroundStyle(.secondary)
             }
-            if let stale = model.staleText {
+            if showStale, let stale = model.staleText {
                 Text(stale).font(.caption).foregroundStyle(.secondary)
             }
         }
     }
+}
 
-    private func grok(_ model: GrokPanelModel) -> some View {
+struct GrokBotContentView: View {
+    var model: GrokPanelModel
+    var showStale: Bool = true
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(model.percentText).font(.title.monospacedDigit())
+            HStack(alignment: .firstTextBaseline) {
+                Text(model.percentText).font(.title.monospacedDigit())
+                Spacer()
+                if let reset = model.resetText {
+                    Text(reset).font(.body).foregroundStyle(.secondary)
+                }
+            }
             if let allowance = model.allowanceText {
                 Text(allowance).font(.body)
             }
-            if let reset = model.resetText {
-                Text(reset).font(.body)
-            }
-            if let stale = model.staleText {
+            if showStale, let stale = model.staleText {
                 Text(stale).font(.caption).foregroundStyle(.secondary)
             }
         }
@@ -116,7 +143,7 @@ struct UsagePanelView: View {
 
 /// 名称超出 110pt 时尾部省略。只有这时悬停才显示全文。
 /// 用量面板不会激活应用，SwiftUI `.help` 依赖的系统 tooltip 不会出现，因此全文由单独的小面板显示。
-private struct ModelNameLabel: View {
+struct ModelNameLabel: View {
     var name: String
 
     var body: some View {

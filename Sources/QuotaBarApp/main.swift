@@ -1,9 +1,9 @@
 import AppKit
-import CGBarStatCore
+import QuotaBarCore
 
 /// LSUIElement 与 accessory 同时设置，应用不进入 Dock。
 @main
-enum CGBarStatMain {
+enum QuotaBarMain {
     @MainActor
     private static var delegate: AppDelegate?
 

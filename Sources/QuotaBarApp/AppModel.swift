@@ -1,6 +1,6 @@
 import Foundation
 import Observation
-import CGBarStatCore
+import QuotaBarCore
 
 @MainActor
 @Observable
@@ -164,7 +164,7 @@ final class AppModel {
         guard RefreshPolicy.shouldRefresh(lastSuccess: antigravitySuccess, now: now, reason: reason) else { return }
         let session = antigravitySession.read()
         guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
-        let token: String
+        let credential: AntigravityCredential
         let source: AntigravityLoginSource
         switch session {
         case .missing:
@@ -174,11 +174,11 @@ final class AppModel {
             setAntigravity(.encryptedLogin)
             return
         case .token(let value, let loginSource):
-            token = value
+            credential = value
             source = loginSource
         }
         do {
-            let snapshot = try await antigravityClient.fetch(token: token, source: source, now: now)
+            let snapshot = try await antigravityClient.fetch(credential: credential, source: source, now: now)
             guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
             antigravitySuccess = snapshot.fetchedAt
             setAntigravity(.ready(snapshot))

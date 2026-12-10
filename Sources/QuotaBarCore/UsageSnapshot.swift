@@ -97,6 +97,6 @@ public struct PeriodPercents: Equatable, Sendable {
     }
 }
 
-public enum CGBarStatCoreMarker {
-    public static let productName = "CGBarStat"
+public enum QuotaBarCoreMarker {
+    public static let productName = "QuotaBar"
 }

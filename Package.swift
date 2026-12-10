@@ -2,21 +2,21 @@
 import PackageDescription
 
 let package = Package(
-    name: "CGBarStat",
+    name: "QuotaBar",
     platforms: [.macOS(.v14)],
     products: [
-        .library(name: "CGBarStatCore", targets: ["CGBarStatCore"]),
-        .executable(name: "CGBarStatApp", targets: ["CGBarStatApp"]),
+        .library(name: "QuotaBarCore", targets: ["QuotaBarCore"]),
+        .executable(name: "QuotaBarApp", targets: ["QuotaBarApp"]),
     ],
     targets: [
-        .target(name: "CGBarStatCore"),
+        .target(name: "QuotaBarCore"),
         .executableTarget(
-            name: "CGBarStatApp",
-            dependencies: ["CGBarStatCore"]
+            name: "QuotaBarApp",
+            dependencies: ["QuotaBarCore"]
         ),
         .testTarget(
-            name: "CGBarStatCoreTests",
-            dependencies: ["CGBarStatCore"]
+            name: "QuotaBarCoreTests",
+            dependencies: ["QuotaBarCore"]
         ),
     ]
 )

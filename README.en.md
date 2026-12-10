@@ -1,8 +1,8 @@
-# CGBarStat
+# QuotaBar
 
 [中文](README.md)
 
-A macOS menu bar app. The leftmost item is the CGBarStat icon. Click it to open the console. The console switches between Cursor and Antigravity, and the usage items follow the selected vendor. Cursor is the default. The top line of each usage item is the abbreviation, and the bottom line is the usage percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
+A macOS menu bar app. The leftmost item is the QuotaBar icon. Click it to open the console. The console switches between Cursor and Antigravity, and the usage items follow the selected vendor. Cursor is the default. The top line of each usage item is the abbreviation, and the bottom line is the usage percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
 
 ## Download
 
@@ -12,11 +12,11 @@ The current version is [0.2.1](https://github.com/Yeyue56/cgbarstat/releases/tag
 
 Other versions are listed on [Releases](https://github.com/Yeyue56/cgbarstat/releases).
 
-Unzip the download to get `CGBarStat.app`. The current build is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow CGBarStat under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in.
+Unzip the download to get the app bundle (`QuotaBar.app` when built from source). The current build is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow QuotaBar under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in.
 
 ## Interface
 
-With Cursor selected, CM, OM, and GB appear to the right of the icon. These three items in the figure are CGBarStat.
+With Cursor selected, CM, OM, and GB appear to the right of the icon. These three items in the figure are QuotaBar.
 
 ![CM, OM, and GB in the menu bar](docs/screenshots/menu-bar.png)
 
@@ -36,7 +36,7 @@ A model name that does not fit is truncated at the end. Hovering a truncated nam
 
 ![Full model name on hover](docs/screenshots/model-name-tooltip.png)
 
-With Antigravity selected, GM (Gemini Models) and CGM (Claude and GPT models) appear to the right of the icon. The menu bar percentage is the 5-hour window’s used percentage. The hover panel lists the 5-hour remaining capacity and reset time, then the weekly remaining capacity and reset time, then each model’s usage and share. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
+With Antigravity selected, GM (Gemini Models) and CGM (Claude and GPT models) appear to the right of the icon. The menu bar percentage is the 5-hour window’s used percentage. The hover panel lists the 5-hour remaining capacity and reset time, then the weekly remaining capacity and reset time, then each model that has usage, with its share. Models without usage are omitted. A truncated model name shows its full text on hover. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
 
 The console shows the same figures as the hover panel. After an Antigravity login is read, the console names whether it came from the desktop app or the IDE. The app only reads that login. It does not write tokens back to either app.
 
@@ -54,10 +54,10 @@ Building from source requires the Swift 6 toolchain.
 ```bash
 swift test
 scripts/package-app.sh
-open CGBarStat.app
+open QuotaBar.app
 ```
 
-`scripts/package-app.sh` writes `CGBarStat.app` at the repository root. The executable is `CGBarStat.app/Contents/MacOS/CGBarStatApp`. The bundle is built for the architecture of the machine running the script. The repository does not store the app bundle or zip; packaged builds are published on [Releases](https://github.com/Yeyue56/cgbarstat/releases).
+`scripts/package-app.sh` writes `QuotaBar.app` at the repository root. The executable is `QuotaBar.app/Contents/MacOS/QuotaBarApp`. The bundle is built for the architecture of the machine running the script. The repository does not store the app bundle or zip; packaged builds are published on [Releases](https://github.com/Yeyue56/cgbarstat/releases).
 
 ## Data source
 
@@ -80,11 +80,11 @@ When `api2.cursor.sh` rejects the access token, the same period usage is read fr
 
 These endpoints have no public compatibility guarantee. When the reset timestamp is absent, the interface shows “重置时间未知” and does not infer a 7-day period from the cycle start.
 
-Antigravity first reads the login keychain item `gemini` / `antigravity`. When that item is absent, it reads Antigravity IDE’s `state.vscdb`. The token stays in memory. Usage requests go to `retrieveUserQuotaSummary` on `cloudcode-pa.googleapis.com`. When that response has no classifiable 5-hour or weekly window, the app requests `fetchQuotaStatus` once. Automatic redirects are refused. An HTTPS redirect is retried once only when the new host is that same host.
+Antigravity first reads the login keychain item `gemini` / `antigravity`. When that item is absent, it reads Antigravity IDE’s `state.vscdb`. The token stays in memory. When the access token is near expiry or is rejected, the same login’s refresh token is exchanged once at `oauth2.googleapis.com` for a new access token. That new token is not written back to the desktop app or the IDE. Usage requests identify themselves as `antigravity/hub`. Without that identity the summary omits Gemini Models. Requests go first to `retrieveUserQuotaSummary` on `daily-cloudcode-pa.googleapis.com`. When that host has no classifiable window or the request fails, the app asks `cloudcode-pa.googleapis.com`. When a response has no classifiable 5-hour or weekly window, the app requests `fetchQuotaStatus` once on that same host. After a summary is read, the app requests `fetchAvailableModels` once and reads local `~/.gemini/antigravity*/conversations/*.db` files in read-only mode to fill each used model’s weekly token counts and share for GM and CGM. Automatic redirects are refused. An HTTPS redirect is retried once only when the new host is the host just requested. The sign-in rejection is shown only after both hosts refuse.
 
 ## Menu bar and panels
 
-Cursor usage items are created in the order GB, OM, CM, and the icon is created last, so the visual order from left to right is the icon, CM, OM, GB. Antigravity items are created as CGM, GM, then the icon, so the visual order is the icon, GM, CGM. The layout is shown in Interface above. Below one day, the reset time is hours and minutes. At one day or more, it is days and hours. When the reset timestamp is absent, the text is “重置时间未知”. The CM and OM panels share one countdown for the plan period. When that period has ended, the text is “套餐已过期”. With no local Cursor login, the panel says “未检测到本机 Cursor 登录”. When the saved login is encrypted and the keychain has not allowed decryption, the panel says 「本机 Cursor 登录已加密。请允许 CGBarStat 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。」. When both the saved access token and refresh token are rejected, the panel says “本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。” and does not keep labeling the previous usage as “数据已过期”. When a login is present but this refresh did not return usage, the previous snapshot stays and is marked “数据已过期”. With no previous snapshot, the panel says “用量暂时无法更新”.
+Cursor usage items are created in the order GB, OM, CM, and the icon is created last, so the visual order from left to right is the icon, CM, OM, GB. Antigravity items are created as CGM, GM, then the icon, so the visual order is the icon, GM, CGM. The layout is shown in Interface above. Below one day, the reset time is hours and minutes. At one day or more, it is days and hours. When the reset timestamp is absent, the text is “重置时间未知”. The CM and OM panels share one countdown for the plan period. When that period has ended, the text is “套餐已过期”. With no local Cursor login, the panel says “未检测到本机 Cursor 登录”. When the saved login is encrypted and the keychain has not allowed decryption, the panel says 「本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。」. When both the saved access token and refresh token are rejected, the panel says “本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。” and does not keep labeling the previous usage as “数据已过期”. When a login is present but this refresh did not return usage, the previous snapshot stays and is marked “数据已过期”. With no previous snapshot, the panel says “用量暂时无法更新”.
 
 ## Refresh
 

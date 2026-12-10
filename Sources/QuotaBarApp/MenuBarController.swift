@@ -1,5 +1,5 @@
 import AppKit
-import CGBarStatCore
+import QuotaBarCore
 import SwiftUI
 
 @MainActor
@@ -53,7 +53,7 @@ final class MenuBarController: NSObject {
                 button.image = image
             }
             button.imagePosition = .imageOnly
-            button.setAccessibilityLabel("CGBarStat")
+            button.setAccessibilityLabel("QuotaBar")
             button.target = self
             button.action = #selector(openConsole)
         }

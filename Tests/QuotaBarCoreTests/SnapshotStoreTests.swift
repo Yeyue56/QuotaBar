@@ -1,9 +1,9 @@
 import XCTest
-@testable import CGBarStatCore
+@testable import QuotaBarCore
 
 final class SnapshotStoreTests: XCTestCase {
     func testRoundTripMarksLoadedSnapshotStale() throws {
-        let suite = "cgbarstat.tests.\(UUID().uuidString)"
+        let suite = "quotabar.tests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         let store = UserDefaultsSnapshotStore(defaults: defaults)

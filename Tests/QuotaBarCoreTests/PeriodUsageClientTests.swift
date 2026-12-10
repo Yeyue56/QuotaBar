@@ -1,5 +1,5 @@
 import XCTest
-@testable import CGBarStatCore
+@testable import QuotaBarCore
 
 final class PeriodUsageClientTests: XCTestCase {
     func testFetchesPercentsTokensAndGrokBot() async throws {
