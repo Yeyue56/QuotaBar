@@ -9,28 +9,28 @@ import SwiftUI
  */
 
 enum QuotaTheme {
-    /// 已用比例色阶：低占用用清透天蓝，偏高转琥珀，临近耗尽转珊瑚红。
+    /// 已用比例色阶：低占用用柔和钢蓝，偏高转暖琥珀，临近耗尽转珊瑚红。
     static func usedColor(percent: Double?) -> Color {
         guard let percent, percent.isFinite else { return .secondary }
         if percent >= 85 {
-            return Color(red: 0.95, green: 0.33, blue: 0.35)
+            return Color(red: 0.88, green: 0.36, blue: 0.36)
         }
         if percent >= 60 {
-            return Color(red: 0.96, green: 0.64, blue: 0.16)
+            return Color(red: 0.88, green: 0.60, blue: 0.20)
         }
-        return Color(red: 0.16, green: 0.67, blue: 0.97)
+        return Color(red: 0.24, green: 0.54, blue: 0.84)
     }
 
-    /// 剩余比例色阶：高余量用翠绿，中低余量转琥珀，即将耗尽转珊瑚红。
+    /// 剩余比例色阶：高余量用柔和翠绿，中低余量转暖琥珀，即将耗尽转珊瑚红。
     static func remainingColor(fraction: Double?) -> Color {
         guard let fraction, fraction.isFinite else { return .secondary }
         if fraction <= 0.15 {
-            return Color(red: 0.95, green: 0.33, blue: 0.35)
+            return Color(red: 0.88, green: 0.36, blue: 0.36)
         }
         if fraction <= 0.40 {
-            return Color(red: 0.96, green: 0.64, blue: 0.16)
+            return Color(red: 0.88, green: 0.60, blue: 0.20)
         }
-        return Color(red: 0.16, green: 0.78, blue: 0.56)
+        return Color(red: 0.20, green: 0.70, blue: 0.52)
     }
 
     static func usedGradient(percent: Double?) -> LinearGradient {
@@ -39,20 +39,20 @@ enum QuotaTheme {
         }
         if percent >= 85 {
             return LinearGradient(
-                colors: [Color(red: 0.96, green: 0.44, blue: 0.28), Color(red: 0.93, green: 0.24, blue: 0.34)],
+                colors: [Color(red: 0.90, green: 0.44, blue: 0.32), Color(red: 0.86, green: 0.30, blue: 0.36)],
                 startPoint: .leading,
                 endPoint: .trailing
             )
         }
         if percent >= 60 {
             return LinearGradient(
-                colors: [Color(red: 0.98, green: 0.75, blue: 0.22), Color(red: 0.95, green: 0.54, blue: 0.16)],
+                colors: [Color(red: 0.91, green: 0.69, blue: 0.26), Color(red: 0.87, green: 0.54, blue: 0.20)],
                 startPoint: .leading,
                 endPoint: .trailing
             )
         }
         return LinearGradient(
-            colors: [Color(red: 0.14, green: 0.60, blue: 0.98), Color(red: 0.20, green: 0.82, blue: 0.92)],
+            colors: [Color(red: 0.25, green: 0.52, blue: 0.84), Color(red: 0.35, green: 0.63, blue: 0.88)],
             startPoint: .leading,
             endPoint: .trailing
         )
@@ -64,32 +64,32 @@ enum QuotaTheme {
         }
         if fraction <= 0.15 {
             return LinearGradient(
-                colors: [Color(red: 0.96, green: 0.44, blue: 0.28), Color(red: 0.93, green: 0.24, blue: 0.34)],
+                colors: [Color(red: 0.90, green: 0.44, blue: 0.32), Color(red: 0.86, green: 0.30, blue: 0.36)],
                 startPoint: .leading,
                 endPoint: .trailing
             )
         }
         if fraction <= 0.40 {
             return LinearGradient(
-                colors: [Color(red: 0.98, green: 0.75, blue: 0.22), Color(red: 0.95, green: 0.54, blue: 0.16)],
+                colors: [Color(red: 0.91, green: 0.69, blue: 0.26), Color(red: 0.87, green: 0.54, blue: 0.20)],
                 startPoint: .leading,
                 endPoint: .trailing
             )
         }
         return LinearGradient(
-            colors: [Color(red: 0.10, green: 0.72, blue: 0.52), Color(red: 0.26, green: 0.88, blue: 0.66)],
+            colors: [Color(red: 0.18, green: 0.66, blue: 0.49), Color(red: 0.28, green: 0.76, blue: 0.58)],
             startPoint: .leading,
             endPoint: .trailing
         )
     }
 
     private static let modelPalette: [Color] = [
-        Color(red: 0.20, green: 0.68, blue: 0.98),
-        Color(red: 0.18, green: 0.78, blue: 0.58),
-        Color(red: 0.56, green: 0.44, blue: 0.98),
-        Color(red: 0.95, green: 0.62, blue: 0.20),
-        Color(red: 0.92, green: 0.38, blue: 0.58),
-        Color(red: 0.22, green: 0.76, blue: 0.80),
+        Color(red: 0.28, green: 0.56, blue: 0.85),
+        Color(red: 0.22, green: 0.69, blue: 0.54),
+        Color(red: 0.54, green: 0.46, blue: 0.86),
+        Color(red: 0.87, green: 0.58, blue: 0.24),
+        Color(red: 0.84, green: 0.42, blue: 0.58),
+        Color(red: 0.26, green: 0.66, blue: 0.72),
     ]
 
     static func modelColor(at index: Int) -> Color {
