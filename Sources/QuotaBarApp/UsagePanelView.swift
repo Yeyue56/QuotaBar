@@ -9,8 +9,13 @@ struct UsagePanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let message = CursorPanelMessage.text(for: display) {
-                Text(message)
+            if let info = CursorPanelMessage.info(for: display) {
+                EmptyStateCard(
+                    symbol: info.symbol,
+                    title: info.title,
+                    message: info.message,
+                    tint: info.tint
+                )
             } else if case .ready(let snapshot) = display {
                 ready(snapshot)
             }
@@ -21,55 +26,139 @@ struct UsagePanelView: View {
 
     private var panelWidth: CGFloat {
         if case .ready = display, meter == .grokBot {
-            return 260
+            return 284
         }
-        return 320
+        return 344
     }
 
     @ViewBuilder
     private func ready(_ snapshot: UsageSnapshot) -> some View {
         switch meter {
         case .cursorModels:
-            CursorPoolContentView(model: PoolPanelCopy.make(
+            let model = PoolPanelCopy.make(
                 pool: snapshot.cursorModels,
                 isStale: snapshot.cursorStale,
                 now: now,
                 periodEnd: snapshot.periodEnd
-            ))
+            )
+            PoolHeaderBar(
+                code: "CM",
+                title: "Cursor Models",
+                tint: QuotaTheme.usedColor(percent: snapshot.cursorModels.percent),
+                trailingText: model.expiryText
+            )
+            CursorPoolContentView(
+                model: model,
+                percent: snapshot.cursorModels.percent,
+                showExpiry: false,
+                showStale: false
+            )
+            PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.cursorStale)
         case .otherModels:
-            CursorPoolContentView(model: PoolPanelCopy.make(
+            let model = PoolPanelCopy.make(
                 pool: snapshot.otherModels,
                 isStale: snapshot.cursorStale,
                 now: now,
                 periodEnd: snapshot.periodEnd
-            ))
+            )
+            PoolHeaderBar(
+                code: "OM",
+                title: "Other Models",
+                tint: QuotaTheme.usedColor(percent: snapshot.otherModels.percent),
+                trailingText: model.expiryText
+            )
+            CursorPoolContentView(
+                model: model,
+                percent: snapshot.otherModels.percent,
+                showExpiry: false,
+                showStale: false
+            )
+            PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.cursorStale)
         case .grokBot:
-            GrokBotContentView(model: GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale))
+            let model = GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale)
+            PoolHeaderBar(
+                code: "GB",
+                title: "Grok Bot",
+                tint: QuotaTheme.usedColor(percent: snapshot.grokBot.percent),
+                trailingText: model.resetText
+            )
+            GrokBotContentView(
+                model: model,
+                percent: snapshot.grokBot.percent,
+                showResetInline: false,
+                showStale: false
+            )
+            PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.grokStale)
         case .geminiModels, .claudeGPTModels:
             EmptyView()
         }
     }
 }
 
+struct PanelMessageInfo {
+    var symbol: String
+    var title: String
+    var message: String
+    var tint: Color
+}
+
 enum CursorPanelMessage {
-    static func text(for display: UsageDisplay) -> String? {
+    static func info(for display: UsageDisplay) -> PanelMessageInfo? {
         switch display {
         case .signedOut:
-            return "未检测到本机 Cursor 登录"
+            return PanelMessageInfo(
+                symbol: "person.crop.circle.badge.questionmark",
+                title: "未检测到 Cursor 登录",
+                message: "未检测到本机 Cursor 登录。请先打开并登录 Cursor，再点击刷新。",
+                tint: .secondary
+            )
         case .loginExpired:
-            return "本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。"
+            return PanelMessageInfo(
+                symbol: "key.slash",
+                title: "Cursor 登录已失效",
+                message: "本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。",
+                tint: Color(red: 0.95, green: 0.35, blue: 0.35)
+            )
         case .encryptedLogin:
-            return "本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。"
+            return PanelMessageInfo(
+                symbol: "lock.shield",
+                title: "需要钥匙串授权",
+                message: "本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。",
+                tint: Color(red: 0.96, green: 0.64, blue: 0.16)
+            )
         case .unavailable:
-            return "用量暂时无法更新"
+            return PanelMessageInfo(
+                symbol: "wifi.exclamationmark",
+                title: "用量暂时无法更新",
+                message: "暂时无法连接用量接口，请稍后重试或点击手动刷新。",
+                tint: Color(red: 0.96, green: 0.64, blue: 0.16)
+            )
         case .ready:
             return nil
         }
     }
 }
 
+struct PopoverFooter: View {
+    var fetchedAt: Date
+    var now: Date
+    var stale: Bool
+
+    var body: some View {
+        HStack {
+            ConnectionPill(
+                tone: stale ? .stale : .online,
+                text: stale ? "数据已过期 · \(QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now))" : QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now)
+            )
+            Spacer()
+        }
+        .padding(.top, 2)
+    }
+}
+
 struct CursorPoolContentView: View {
     var model: PoolPanelModel
+    var percent: Double?
     var showExpiry: Bool = true
     var showStale: Bool = true
 
@@ -82,34 +171,91 @@ struct CursorPoolContentView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(model.percentText).font(.title.monospacedDigit())
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.percentText)
+                        .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(QuotaTheme.usedColor(percent: percent))
+                    Text("本期已用额度")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
-                Text(model.periodTokensText).font(.title2.monospacedDigit())
-            }
-            HStack {
-                Text(model.todayShareText)
-                Spacer()
-                Text(model.todayTokensText).monospacedDigit()
-            }
-            .font(.body)
-            if !model.rows.isEmpty {
-                Divider()
-                ForEach(Array(model.rows.enumerated()), id: \.offset) { _, row in
-                    HStack(spacing: 8) {
-                        ModelNameLabel(name: row.name)
-                        ProgressBar(fraction: row.fraction)
-                        Text(row.percentText)
-                            .lineLimit(1)
-                            .frame(width: modelPercentWidth, alignment: .trailing)
-                        Text(row.tokensText).frame(width: 56, alignment: .trailing)
-                    }
-                    .font(.callout.monospacedDigit())
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(model.periodTokensText)
+                        .font(.title3.weight(.semibold).monospacedDigit())
+                    Text("本期 Tokens")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
             }
+
+            if let percent {
+                QuotaMeterBar(
+                    fraction: percent / 100.0,
+                    gradient: QuotaTheme.usedGradient(percent: percent),
+                    height: 7
+                )
+            }
+
+            HStack {
+                Text(model.todayShareText)
+                    .font(.callout.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text("今日 \(model.todayTokensText)")
+                    .font(.callout.weight(.medium).monospacedDigit())
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(Color.primary.opacity(0.04))
+            )
+
+            if !model.rows.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("模型用量分布")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(model.rows.count) 个模型")
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                    ForEach(Array(model.rows.enumerated()), id: \.offset) { index, row in
+                        let barColor = QuotaTheme.modelColor(at: index)
+                        HStack(spacing: 7) {
+                            Circle()
+                                .fill(barColor)
+                                .frame(width: 6, height: 6)
+                            ModelNameLabel(name: row.name)
+                            QuotaMeterBar(
+                                fraction: row.fraction,
+                                gradient: LinearGradient(colors: [barColor.opacity(0.85), barColor], startPoint: .leading, endPoint: .trailing),
+                                height: 6
+                            )
+                            Text(row.percentText)
+                                .lineLimit(1)
+                                .frame(width: modelPercentWidth, alignment: .trailing)
+                                .foregroundStyle(.secondary)
+                            Text(row.tokensText)
+                                .lineLimit(1)
+                                .frame(width: 54, alignment: .trailing)
+                        }
+                        .font(.callout.monospacedDigit())
+                    }
+                }
+            } else {
+                Text("本周期暂无模型消耗")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+            }
+
             if showExpiry, let expiry = model.expiryText {
-                Text(expiry).font(.callout).foregroundStyle(.secondary)
+                Text(expiry).font(.caption).foregroundStyle(.secondary)
             }
             if showStale, let stale = model.staleText {
                 Text(stale).font(.caption).foregroundStyle(.secondary)
@@ -120,19 +266,39 @@ struct CursorPoolContentView: View {
 
 struct GrokBotContentView: View {
     var model: GrokPanelModel
+    var percent: Double?
+    var showResetInline: Bool = true
     var showStale: Bool = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(model.percentText).font(.title.monospacedDigit())
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(model.percentText)
+                        .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(QuotaTheme.usedColor(percent: percent))
+                    Text("已用额度")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 Spacer()
-                if let reset = model.resetText {
-                    Text(reset).font(.body).foregroundStyle(.secondary)
+                if showResetInline, let reset = model.resetText {
+                    Text(reset)
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
             }
+            if let percent {
+                QuotaMeterBar(
+                    fraction: percent / 100.0,
+                    gradient: QuotaTheme.usedGradient(percent: percent),
+                    height: 7
+                )
+            }
             if let allowance = model.allowanceText {
-                Text(allowance).font(.body)
+                Text(allowance)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
             }
             if showStale, let stale = model.staleText {
                 Text(stale).font(.caption).foregroundStyle(.secondary)
@@ -352,20 +518,5 @@ final class NameTooltipController {
     func hide() {
         owner = nil
         panel.orderOut(nil)
-    }
-}
-
-struct ProgressBar: View {
-    var fraction: Double
-
-    var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.2))
-                Capsule().fill(Color.accentColor)
-                    .frame(width: proxy.size.width * fraction)
-            }
-        }
-        .frame(height: 6)
     }
 }

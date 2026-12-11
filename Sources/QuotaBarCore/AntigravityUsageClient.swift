@@ -317,9 +317,11 @@ enum AntigravityOAuth {
                 if !found.isEmpty { break }
             }
         }
-        cacheLock.lock()
-        cachedClients = found
-        cacheLock.unlock()
+        if !found.isEmpty {
+            cacheLock.lock()
+            cachedClients = found
+            cacheLock.unlock()
+        }
         return found
     }
 
