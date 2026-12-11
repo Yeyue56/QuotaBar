@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-A macOS menu bar app. The leftmost item is the QuotaBar icon. Click it to open the console. The console switches between Cursor and Antigravity, and the usage items follow the selected vendor. Cursor is the default. The top line of each usage item is the abbreviation, and the bottom line is the usage percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
+A macOS menu bar app. The leftmost item is the QuotaBar icon. Click it to open the console. The console switches between Cursor and Antigravity and includes a manual refresh button to re-check the local login session and usage for the active vendor immediately; the menu bar items follow the selected vendor. Cursor is the default. The top line of each usage item is the abbreviation, and the bottom line is the usage percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
 
 ## Download
 

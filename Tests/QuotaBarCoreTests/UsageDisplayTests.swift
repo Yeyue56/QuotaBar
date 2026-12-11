@@ -81,6 +81,7 @@ final class UsageDisplayTests: XCTestCase {
         let now = Date(timeIntervalSince1970: 1_000)
         XCTAssertFalse(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-29), now: now, reason: .panelOpened))
         XCTAssertTrue(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-30), now: now, reason: .panelOpened))
+        XCTAssertTrue(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-1), now: now, reason: .manual))
         XCTAssertEqual(RefreshPolicy.timerInterval, 300)
         XCTAssertEqual(RefreshPolicy.loginExpiredInterval, 15)
         XCTAssertEqual(RefreshPolicy.timerInterval(for: .loginExpired), 15)

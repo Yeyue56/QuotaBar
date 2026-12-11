@@ -9,6 +9,7 @@ final class AppModel {
     private(set) var antigravity: AntigravityDisplay
     private(set) var vendor: VendorID
     private(set) var phases: [Meter: HoverPhase]
+    private(set) var isRefreshing = false
     var onChange: () -> Void = {}
 
     private var cursorSuccess: Date?
@@ -84,6 +85,15 @@ final class AppModel {
         }
         onChange()
         Task { await refresh(reason: .vendorChanged) }
+    }
+
+    func manualRefresh() {
+        guard !isRefreshing else { return }
+        isRefreshing = true
+        Task {
+            defer { isRefreshing = false }
+            await refresh(reason: .manual)
+        }
     }
 
     func refresh(reason: RefreshReason) async {
