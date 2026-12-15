@@ -21,6 +21,10 @@ def version_from_tag(tag: str) -> str:
     return ".".join(match.groups())
 
 
+def version_key(tag: str) -> tuple[int, int, int]:
+    return tuple(int(part) for part in version_from_tag(tag).split("."))
+
+
 def asset_basename(version: str, arch: str) -> str:
     if arch not in {"arm64", "x86_64"}:
         raise SystemExit(f"unsupported architecture {arch}")
@@ -47,7 +51,7 @@ def release_notes(version: str, arch: str, digest: str, zip_name: str) -> str:
         f"下载 `{zip_name}` 后解压得到 `QuotaBar.app`。"
         "这个包由 GitHub Actions 在标签对应的提交上构建，"
         "没有 Developer ID 签名，也没有 Apple 公证。"
-        "首次打开时，在 Finder 里按住 Control 点按应用，再选择「打开」。\n\n"
+        "首次打开时，在 Finder 里按住 Control 点按应用，再选择“打开”。\n\n"
         f"SHA-256（`{zip_name}`）：\n\n```\n{digest}\n```\n\n"
         f"在与 zip 同一目录执行：`shasum -a 256 -c {zip_name}.sha256`\n\n"
         f"macOS 14 or later, {machine_en} ({arch}).\n\n"
@@ -77,6 +81,8 @@ def self_test() -> None:
         raise SystemExit("version parse failed")
     if version_from_tag("v10.0.0") != "10.0.0":
         raise SystemExit("version parse failed")
+    if not (version_key("v0.2.1") > version_key("v0.2.0") and version_key("v0.10.0") > version_key("v0.2.1")):
+        raise SystemExit("version order failed")
     for bad in ("v0.2", "v0.2.1-beta", "v01.2.3", "0.2.1", "refs/tags/v0.2.1"):
         try:
             version_from_tag(bad)

@@ -11,39 +11,46 @@ on:
         required: true
         type: string
 
-# contents: write is only for creating the Release. No other token scope is granted.
-permissions:
-  contents: write
+# Jobs opt in below. The build job cannot create a Release.
+permissions: {}
 
 concurrency:
   group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: release
+  gate:
+    name: gate
     runs-on: macos-latest
     timeout-minutes: 40
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      tag: ${{ steps.tag.outputs.name }}
+      sha: ${{ steps.tag.outputs.sha }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: main
           persist-credentials: false
           fetch-depth: 0
 
-      - name: Resolve tag
+      - name: Require the tag on main
         id: tag
         env:
           EVENT_NAME: ${{ github.event_name }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
           INPUT_TAG: ${{ inputs.tag }}
-        run: python3 scripts/publish-release.py --resolve-tag
+          GIT_TERMINAL_PROMPT: "0"
+        run: python3 scripts/release_gate.py
 
-      - name: Checkout the tag
-        uses: actions/checkout@v7
+      - name: Checkout the reviewed commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ steps.tag.outputs.name }}
+          ref: ${{ steps.tag.outputs.sha }}
           persist-credentials: false
           fetch-depth: 0
 
@@ -68,8 +75,51 @@ jobs:
       - name: Check the bundle
         run: scripts/verify-app-bundle.sh
 
+      - name: Upload the built app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: quotabar-release-app
+          path: QuotaBar.app
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: publish
+    needs: gate
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout the publisher from main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Download the built app
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: quotabar-release-app
+          path: release-app
+
+      - name: Locate the bundle
+        id: app
+        run: |
+          if [ -d release-app/QuotaBar.app ]; then
+            printf 'path=release-app/QuotaBar.app\n' >> "$GITHUB_OUTPUT"
+          elif [ -f release-app/Contents/Info.plist ]; then
+            printf 'path=release-app\n' >> "$GITHUB_OUTPUT"
+          else
+            echo "built app not found" >&2
+            exit 1
+          fi
+
       - name: Publish the release
         env:
-          RELEASE_TAG: ${{ steps.tag.outputs.name }}
+          RELEASE_TAG: ${{ needs.gate.outputs.tag }}
+          RELEASE_SHA: ${{ needs.gate.outputs.sha }}
           GIT_TERMINAL_PROMPT: "0"
-        run: python3 scripts/publish-release.py --app QuotaBar.app --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
+        run: python3 scripts/publish-release.py --app "${{ steps.app.outputs.path }}" --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY"
