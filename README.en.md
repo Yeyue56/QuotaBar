@@ -16,31 +16,45 @@ Unzip the download to get the app bundle (`QuotaBar.app` when built from source)
 
 ## Interface
 
-With Cursor selected, CM, OM, and GB appear to the right of the icon. These three items in the figure are QuotaBar.
+With Cursor selected, CM, OM, and GB appear to the right of the icon. The menu-bar percentage is the current period’s used percentage.
 
 ![CM, OM, and GB in the menu bar](docs/screenshots/menu-bar.png)
 
-Hovering CM opens Cursor Models. The first row is the quota percentage and tokens for the current period. The second row is today's share of the period and today's tokens. Each following row is one model's bar, share, and tokens. Below the model list is the time until the plan period ends. At one day or more, that line shows days and hours. Below one day, it shows hours and minutes, followed by “后过期”. When the period has ended, the line is “套餐已过期”. The line is omitted when the response has no cycle end.
+The console shows the sync time and Refresh at the top, then a segmented control for Cursor and Antigravity. Cursor mode starts with three tiles: period tokens, today’s tokens, and the plan cycle. At one day or more, the cycle shows days and hours. Below one day, it shows hours and minutes, followed by “后过期”. When the period has ended, the tile is “套餐已过期”. With no cycle end, the tile is “—”.
+
+![Cursor console](docs/screenshots/cursor-console.png)
+
+Each pool card puts the period used percentage and its bar on the left, and the period tokens on the right. Under the bar, the left side is today’s share of the period tokens and the right side is today’s tokens. Below that is the model distribution and the model count. Each row has a color dot, the model name, a share bar, the share, and the tokens. A name that does not fit is truncated. Hovering it shows the full name. The share and the token count stay in separate columns, including when the share is `100.0%`.
+
+![Full model name on hover in the console](docs/screenshots/model-name-tooltip.png)
+
+Hovering CM opens the same Cursor Models figures. The time until the plan ends is on the right of the title, using the same countdown as the console’s plan-cycle tile. The card matches the CM card in the console. The bottom line is the last update time.
 
 ![Cursor Models panel](docs/screenshots/cursor-models.png)
 
-Hovering OM opens Other Models. The layout matches CM. A model is classified as CM when its name, compared case-insensitively, contains `composer`, `grok`, or `cursor`, equals `auto`, or starts with `auto-`. Every other model is OM. In the figure, `github_bugbot` and `default` therefore appear under OM.
+Hovering OM opens Other Models. The layout matches CM. A model is classified as CM when its name, compared case-insensitively, contains `composer`, `grok`, or `cursor`, equals `auto`, or starts with `auto-`. Every other model is OM. The Claude and Gemini rows in the figure are therefore OM.
 
 ![Other Models panel](docs/screenshots/other-models.png)
 
-Hovering GB opens Grok Bot. The panel shows only the percentage and the time until the next reset. At one day or more, it shows days and hours, followed by “后重置”.
+Hovering GB opens Grok Bot. The time until the next reset is on the right of the title. At one day or more, it shows days and hours. Below one day, it shows hours and minutes, followed by “后重置”. The card shows the used percentage and a bar. It has no model rows.
 
 ![Grok Bot panel](docs/screenshots/grok-bot.png)
 
-A model name that does not fit is truncated at the end. Hovering a truncated name shows the full name. A model row keeps its share and token count in separate columns. The share, including `100.0%`, stays on one line.
+With Antigravity selected, GM and CGM appear to the right of the icon. The menu-bar percentage is the 5-hour window’s used percentage.
 
-![Full model name on hover](docs/screenshots/model-name-tooltip.png)
+![GM and CGM in the menu bar](docs/screenshots/menu-bar-antigravity.png)
 
-With Antigravity selected, GM (Gemini Models) and CGM (Claude and GPT models) appear to the right of the icon. The menu bar percentage is the 5-hour window’s used percentage. The hover panel lists the 5-hour remaining capacity and reset time, then the weekly remaining capacity and reset time, then each model that has usage, with its share. Models without usage are omitted. A truncated model name shows its full text on hover. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
+The console again starts with three tiles. Period tokens are the local conversation tokens inside the current weekly window of GM and CGM combined. Today’s tokens are the part of that total from local midnight onward. The plan cycle is the weekly quota reset, followed by “后重置”. When the two weekly resets are less than one hour apart, the earlier one is shown. A larger gap lists GM and CGM separately. The status pill names whether the login came from the desktop app or the IDE, and includes the update time.
 
-The console shows the same figures as the hover panel, plus the same three summary tiles as Cursor. Period tokens are the local conversation tokens inside the current weekly window of GM and CGM combined. Today’s tokens are the part of that total from local midnight onward. The plan cycle is the weekly quota reset. When the two weekly resets are less than one hour apart, the earlier one is shown; a larger gap lists GM and CGM separately. The status pill names whether the login came from the desktop app or the IDE. The app only reads that login. It does not write tokens back to either app.
+![Antigravity console](docs/screenshots/antigravity-console.png)
 
-The images above show the menu bar and hover panels. Current console screenshots are not in `docs/screenshots/` yet.
+A GM or CGM card shows the 5-hour used percentage and the weekly tokens, then the 5-hour remainder and reset, then the weekly remainder and reset. When the 5-hour window is still full and has no reset time, the reset position says “未开始计时”. Below that, “本周模型用量” lists each model that has usage, its share of that pool’s weekly tokens, and the token count. Models without usage are omitted. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
+
+Hovering GM or CGM uses the same figures as the matching console card. The login source is on the right of the title. The app only reads that login. It does not write tokens back to the desktop app or the IDE. The console footer says that hovering a menu-bar item previews that pool.
+
+![Gemini Models panel](docs/screenshots/antigravity-gm.png)
+
+![Claude and GPT panel](docs/screenshots/antigravity-cgm.png)
 
 ## Requirements
 
@@ -89,7 +103,7 @@ When the Antigravity desktop app is running, QuotaBar first reads `RetrieveUserQ
 
 ## Menu bar and panels
 
-Cursor usage items are created in the order GB, OM, CM, and the icon is created last, so the visual order from left to right is the icon, CM, OM, GB. Antigravity items are created as CGM, GM, then the icon, so the visual order is the icon, GM, CGM. The layout is shown in Interface above. Below one day, the reset time is hours and minutes. At one day or more, it is days and hours. When the reset timestamp is absent, the text is “重置时间未知”. The CM and OM panels share one countdown for the plan period. When that period has ended, the text is “套餐已过期”. With no local Cursor login, the panel says “未检测到本机 Cursor 登录”. When the saved login is encrypted and the keychain has not allowed decryption, the panel says 「本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。」. When both the saved access token and refresh token are rejected, the panel says “本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。” and does not keep labeling the previous usage as “数据已过期”. When a login is present but this refresh did not return usage, the previous snapshot stays and is marked “数据已过期”. With no previous snapshot, the panel says “用量暂时无法更新”.
+Cursor usage items are created in the order GB, OM, CM, and the icon is created last, so the visual order from left to right is the icon, CM, OM, GB. Antigravity items are created as CGM, GM, then the icon, so the visual order is the icon, GM, CGM. The layout is shown in Interface above. Below one day, the reset time is hours and minutes. At one day or more, it is days and hours. When the reset timestamp is absent, the text is “重置时间未知”. The CM and OM panels show one shared plan countdown on the right of the title. When that period has ended, the text is “套餐已过期”. With no local Cursor login, the panel says “未检测到本机 Cursor 登录”. When the saved login is encrypted and the keychain has not allowed decryption, the panel says 「本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。」. When both the saved access token and refresh token are rejected, the panel says “本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。” and does not keep labeling the previous usage as “数据已过期”. When a login is present but this refresh did not return usage, the previous snapshot stays and is marked “数据已过期”. With no previous snapshot, the panel says “用量暂时无法更新”.
 
 ## Refresh
 
