@@ -6,11 +6,11 @@ macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。�
 
 ## 下载
 
-当前版本是 [0.2.1](https://github.com/Yeyue56/cgbarstat/releases/tag/v0.2.1)，适用于 macOS 14 及以上的 Apple 芯片 Mac。
+当前版本是 [0.2.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.2.1)，适用于 macOS 14 及以上的 Apple 芯片 Mac。
 
-[下载 CGBarStat-0.2.1-arm64.zip](https://github.com/Yeyue56/cgbarstat/releases/download/v0.2.1/CGBarStat-0.2.1-arm64.zip)
+[下载 CGBarStat-0.2.1-arm64.zip](https://github.com/Yeyue56/QuotaBar/releases/download/v0.2.1/CGBarStat-0.2.1-arm64.zip)
 
-其余版本在 [Releases](https://github.com/Yeyue56/cgbarstat/releases)。
+其余版本在 [Releases](https://github.com/Yeyue56/QuotaBar/releases)。
 
 下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。当前构建没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择「打开」。macOS 26 及更新版本要在「系统设置 → 菜单栏」中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。
 
@@ -40,6 +40,8 @@ macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。�
 
 控制台与对应悬浮窗使用同一份数据。Antigravity 顶部与 Cursor 一样有三项：本期总 Tokens 是 GM 与 CGM 当前每周窗口内的本地对话 Tokens 之和，今日总 Tokens 是其中不早于本地日历零点的部分，套餐周期是每周配额重置倒计时。两个池的每周重置相差不足 1 小时时显示较早的一次，相差更大时分列 GM 与 CGM。状态胶囊写明登录来自桌面应用还是 IDE。应用只读取登录，不把令牌写回这两个应用。
 
+上文图片是菜单栏和悬浮窗。控制台的最新截图还没有放入 `docs/screenshots/`。
+
 ## 环境
 
 - macOS 14 或更新版本
@@ -52,12 +54,15 @@ macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。�
 从源码构建需要 Swift 6 工具链。
 
 ```bash
+python3 scripts/check-security.py
 swift test
 scripts/package-app.sh
 open QuotaBar.app
 ```
 
-`scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip，打包文件发布在 [Releases](https://github.com/Yeyue56/cgbarstat/releases)。
+`scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip，打包文件发布在 [Releases](https://github.com/Yeyue56/QuotaBar/releases)。
+
+拉取请求和 `main` 上的推送会运行凭据扫描、`swift test` 和应用打包。CI 没有钥匙串或真实登录，打包产物未签名，也不是正式发布。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全边界见 [SECURITY.md](SECURITY.md)。
 
 ## 数据来源
 

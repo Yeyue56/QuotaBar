@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    name: security
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Scan tracked files for credentials and unsafe transport
+        run: python3 scripts/check-security.py
+
+  test:
+    name: test
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+      - name: Require Swift 6
+        run: swift --version | grep -E 'Swift version 6'
+      - name: Test
+        run: swift test
+
+  package:
+    name: package
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode.app
+      - name: Require Swift 6
+        run: swift --version | grep -E 'Swift version 6'
+      - name: Package
+        run: scripts/package-app.sh
+      - name: Check the unsigned bundle
+        run: |
+          test -x QuotaBar.app/Contents/MacOS/QuotaBarApp
+          test "$(plutil -extract CFBundleIdentifier raw QuotaBar.app/Contents/Info.plist)" = "dev.quotabar.mac"
+          test "$(plutil -extract CFBundleExecutable raw QuotaBar.app/Contents/Info.plist)" = "QuotaBarApp"
+          if plutil -extract NSAppTransportSecurity.NSAllowsArbitraryLoads raw QuotaBar.app/Contents/Info.plist >/dev/null 2>&1; then
+            echo "NSAllowsArbitraryLoads must stay unset"
+            exit 1
+          fi
+          file QuotaBar.app/Contents/MacOS/QuotaBarApp | grep -q 'Mach-O'
+      - name: Archive
+        run: ditto -c -k --keepParent QuotaBar.app QuotaBar-macos.zip
+      - name: Upload unsigned package
+        uses: actions/upload-artifact@v4
+        with:
+          name: QuotaBar-macos-unsigned
+          path: QuotaBar-macos.zip
+          if-no-files-found: error
+          retention-days: 7
