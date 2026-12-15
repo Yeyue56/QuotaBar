@@ -6,13 +6,11 @@ A macOS menu bar app. The leftmost item is the QuotaBar icon. Click it to open t
 
 ## Download
 
-The current version is [0.2.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.2.1), for Apple silicon Macs running macOS 14 or later.
+Installers are attached to [Releases](https://github.com/Yeyue56/QuotaBar/releases). Cloning the repository is not required. Pushing a `vX.Y.Z` tag that matches `CFBundleShortVersionString` in `Support/Info.plist` builds that commit and uploads `QuotaBar-X.Y.Z-<architecture>.zip` together with a `.sha256` file of the same name. The tagged commit must already be on `main`.
 
-[Download CGBarStat-0.2.1-arm64.zip](https://github.com/Yeyue56/QuotaBar/releases/download/v0.2.1/CGBarStat-0.2.1-arm64.zip)
+The source version is 0.2.1. The release that can be downloaded today is [v0.2.0](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.2.0), asset `CGBarStat-0.2.0-arm64.zip`.
 
-Other versions are listed on [Releases](https://github.com/Yeyue56/QuotaBar/releases).
-
-Unzip the download to get the app bundle (`QuotaBar.app` when built from source). The current build is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow QuotaBar under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in.
+Unzip the download to get the app bundle (`QuotaBar.app` when built from source). A published build has no Developer ID signature and is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow QuotaBar under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in.
 
 ## Interface
 
@@ -74,9 +72,9 @@ scripts/package-app.sh
 open QuotaBar.app
 ```
 
-`scripts/package-app.sh` writes `QuotaBar.app` at the repository root. The executable is `QuotaBar.app/Contents/MacOS/QuotaBarApp`. The bundle is built for the architecture of the machine running the script. The repository does not store the app bundle or zip; packaged builds are published on [Releases](https://github.com/Yeyue56/QuotaBar/releases).
+`scripts/package-app.sh` writes `QuotaBar.app` at the repository root. The executable is `QuotaBar.app/Contents/MacOS/QuotaBarApp`. The bundle is built for the architecture of the machine running the script. The repository does not store the app bundle or zip.
 
-Pull requests and pushes to `main` run the credential scan, `swift test`, and app packaging. CI has no keychain and no live login. The packaged artifact is unsigned and is not a release. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Pull requests and pushes to `main` run the credential scan, `swift test`, and app packaging. Those checks have no keychain and no live login. The packaged file has no Developer ID signature. It is kept for seven days as an Actions artifact and is not attached to a Release. A `vX.Y.Z` tag runs the release workflow that publishes the installer. See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Data source
 

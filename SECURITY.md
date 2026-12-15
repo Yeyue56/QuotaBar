@@ -25,7 +25,9 @@ Cursor 请求只发往 `api2.cursor.sh`、`cursor.com` 和 `www.cursor.com`。An
 
 - `security`：`scripts/check-security.py` 扫描已跟踪文本，拒绝私钥、常见令牌格式、完整的 Google OAuth 客户端凭据、源码日志调用、非回环明文 HTTP，以及 `NSAllowsArbitraryLoads`
 - `test`：`swift test`
-- `package`：`scripts/package-app.sh` 生成未签名、未公证的应用包，并核对其标识。产物作为短期工件上传，不是正式发布
+- `package`：`scripts/package-app.sh` 生成没有 Developer ID 签名、也没有公证的应用包，并核对其标识。产物作为保留 7 天的工件上传，不是正式发布
+
+标签 `vX.Y.Z`，或对一个已经存在于 `main` 的同名标签手动重跑，会触发 Release 工作流。它重复上述三项检查，然后把安装包放到 GitHub Release。`GITHUB_TOKEN` 只有 `contents: write`，只交给官方 `gh` 创建 Release，不使用第三方发布 Action，也不读取钥匙串。发布说明是固定模板加 SHA-256，不收录提交说明。文件上传后会再下载核对哈希，一致才把草稿改为公开。已经公开的 Release 不会被替换。Apple 芯片上的链接器可能给二进制加上 ad-hoc 签名；这种签名不能代替 Developer ID 或公证。
 
 发现 `GOCSPX-` 前缀或 `.apps.googleusercontent.com` 后缀本身并不失败。这两段用于在本机二进制中定位客户端参数。完整的客户端标识或密钥会出现在扫描结果中并导致失败。
 
@@ -41,6 +43,8 @@ Cursor tokens come from `state.vscdb`. Encrypted values are unwrapped in memory 
 
 Cursor requests go only to `api2.cursor.sh`, `cursor.com`, and `www.cursor.com`. Antigravity cloud requests go only to `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com`, and `oauth2.googleapis.com`. Automatic redirects are refused. An HTTPS redirect is retried once only on the host just requested. Cleartext HTTP is limited to `127.0.0.1` and `localhost`. `NSAllowsArbitraryLoads` stays off. Application source does not call `print`, `NSLog`, `debugPrint`, or `dump`.
 
-CI runs `security`, `test`, and `package` without a keychain, login database, or live token. The package job produces an unsigned, unnotarized bundle and uploads it as a short-lived artifact, not a release. The literal prefix `GOCSPX-` and the suffix `.apps.googleusercontent.com` are allowed because the app uses them to locate client parameters inside the local binary. A complete client id or secret fails the scan.
+CI runs `security`, `test`, and `package` without a keychain, login database, or live token. The package job produces a bundle without a Developer ID signature and uploads it as an artifact kept for seven days, not as a release. A `vX.Y.Z` tag, or a manual rerun for a tag already on `main`, runs those checks again and then attaches the installer to a GitHub Release. `GITHUB_TOKEN` has only `contents: write` and is used solely by the official `gh` command. The workflow does not use a third-party release action and does not read the keychain. Release notes are a fixed template plus the SHA-256. Commit messages are not copied. The uploaded files are downloaded and hashed again, and the draft is published only when the hashes match. A published release is not replaced. The Apple silicon linker may ad-hoc sign the binary; that signature is not a Developer ID signature and is not notarization.
+
+The literal prefix `GOCSPX-` and the suffix `.apps.googleusercontent.com` are allowed because the app uses them to locate client parameters inside the local binary. A complete client id or secret fails the scan.
 
 Report a vulnerability through [GitHub Security Advisories](https://github.com/Yeyue56/QuotaBar/security/advisories/new). Do not paste tokens, keychain exports, request headers, or conversation databases into a public issue or pull request.
