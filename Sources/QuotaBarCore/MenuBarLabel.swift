@@ -171,7 +171,7 @@ public struct PoolPanelModel: Equatable, Sendable {
 }
 
 public enum PlanExpiry {
-    /// 没有 billingCycleEnd 时不显示。已经到期时不用「0小时0分钟」，以免和仍在计时的套餐混淆。
+    /// 没有 billingCycleEnd 时不显示。已经到期时不用“0小时0分钟”，以免和仍在计时的套餐混淆。
     public static func text(now: Date, periodEnd: Date?) -> String? {
         guard let periodEnd else { return nil }
         if periodEnd.timeIntervalSince(now) <= 0 {
@@ -278,7 +278,7 @@ public enum GrokPanelCopy {
         )
     }
 
-    /// 有重置时刻时在时间后加上「后重置」。没有时间戳时保持「重置时间未知」。
+    /// 有重置时刻时在时间后加上“后重置”。没有时间戳时保持“重置时间未知”。
     private static func resetLine(now: Date, resetAt: Date?) -> String {
         let countdown = ResetCountdown.text(now: now, resetAt: resetAt)
         guard resetAt != nil else { return countdown }

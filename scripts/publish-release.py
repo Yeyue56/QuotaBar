@@ -24,7 +24,9 @@ from release_assets import (
     self_test,
     sha256,
     version_from_tag,
+    version_key,
 )
+from release_gate import fetch_tag_commit
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -50,34 +52,22 @@ def gh(args: list[str], repo: str, check: bool = True) -> subprocess.CompletedPr
     return result
 
 
-def assert_checked_out_tag(tag: str) -> None:
-    version_from_tag(tag)
-    env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
-    subprocess.run(
-        [
-            "git",
-            "fetch",
-            "origin",
-            f"+refs/tags/{tag}:refs/tags/{tag}",
-            "+refs/heads/main:refs/remotes/origin/main",
-        ],
-        cwd=ROOT,
-        check=True,
-        env=env,
-    )
-    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True, env=env).strip()
-    tagged = subprocess.check_output(
-        ["git", "rev-parse", f"{tag}^{{}}"], cwd=ROOT, text=True, env=env
-    ).strip()
-    if head != tagged:
-        raise SystemExit(f"HEAD {head} is not {tag} ({tagged})")
-    ancestor = subprocess.run(
-        ["git", "merge-base", "--is-ancestor", tagged, "origin/main"],
-        cwd=ROOT,
-        env=env,
-    )
-    if ancestor.returncode != 0:
-        raise SystemExit(f"{tag} is not contained in origin/main")
+def latest_args(tag: str, repo: str) -> list[str]:
+    listed = gh(["release", "list", "--json", "tagName,isLatest", "--limit", "20"], repo, check=False)
+    if listed.returncode != 0:
+        return ["--latest=false"]
+    try:
+        rows = json.loads(listed.stdout or "[]")
+    except json.JSONDecodeError:
+        return ["--latest=false"]
+    current = next((row.get("tagName") for row in rows if row.get("isLatest")), None)
+    if not current:
+        return ["--latest"]
+    try:
+        newer = version_key(tag) > version_key(current)
+    except SystemExit:
+        return ["--latest=false"]
+    return ["--latest"] if newer else ["--latest=false"]
 
 
 def existing_release(tag: str, repo: str) -> dict | None:
@@ -97,7 +87,7 @@ def publish(app: Path, tag: str, repo: str) -> None:
     short = plist_value(app, "CFBundleShortVersionString")
     if short != version:
         raise SystemExit(f"tag {tag} does not match CFBundleShortVersionString {short}")
-    assert_checked_out_tag(tag)
+    fetch_tag_commit(tag)
     current = existing_release(tag, repo)
     if current is not None and not current["isDraft"]:
         raise SystemExit(f"{tag} is already published")
@@ -155,7 +145,7 @@ def publish(app: Path, tag: str, repo: str) -> None:
             expected_line = checksum_line(digest, zip_name)
             if (downloaded / f"{zip_name}.sha256").read_text(encoding="utf-8") != expected_line:
                 raise SystemExit("downloaded checksum file does not match the upload")
-            gh(["release", "edit", tag, "--draft=false", "--latest"], repo)
+            gh(["release", "edit", tag, "--draft=false", *latest_args(tag, repo)], repo)
     except BaseException:
         if created:
             delete_draft(tag, repo)
@@ -163,32 +153,10 @@ def publish(app: Path, tag: str, repo: str) -> None:
     print(f"published {tag} {zip_name}")
 
 
-def resolve_tag() -> None:
-    event = os.environ.get("EVENT_NAME", "")
-    if event == "push":
-        if os.environ.get("REF_TYPE") != "tag":
-            raise SystemExit("refusing a push that is not a tag")
-        tag = os.environ.get("REF_NAME", "")
-    elif event == "workflow_dispatch":
-        tag = os.environ.get("INPUT_TAG", "")
-    else:
-        raise SystemExit(f"unsupported event {event!r}")
-    version_from_tag(tag)
-    output = os.environ.get("GITHUB_OUTPUT")
-    if output:
-        with open(output, "a", encoding="utf-8") as handle:
-            handle.write(f"name={tag}\n")
-    else:
-        print(tag)
-
-
 def main() -> int:
     if "--self-test" in sys.argv:
         self_test()
         print("publish-release self-test passed")
-        return 0
-    if "--resolve-tag" in sys.argv:
-        resolve_tag()
         return 0
     app = tag = repo = ""
     args = sys.argv[1:]
