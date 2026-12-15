@@ -1,6 +1,7 @@
 import AppKit
 import QuotaBarCore
 
+/// 入口不放在名为 `main.swift` 的文件里。Swift 6.3 会把该文件名当成顶层代码，从而拒绝 `@main`。
 /// LSUIElement 与 accessory 同时设置，应用不进入 Dock。
 @main
 enum QuotaBarMain {

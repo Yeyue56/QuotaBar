@@ -57,6 +57,8 @@ scripts/package-app.sh
 | `Sources/QuotaBarCore/MenuBarLabel.swift` | 287 | 百分比、Tokens 与倒计时文案 |
 | `Sources/QuotaBarApp/AppModel.swift` | 234 | 刷新调度 |
 
+应用入口在 `Sources/QuotaBarApp/QuotaBarMain.swift`。不要把这个文件改名为 `main.swift`：Swift 6.3 会把该文件名当成顶层代码，编译器因此拒绝 `@main`。
+
 ## 界面截图
 
 `docs/screenshots/` 中的图片对应菜单栏和悬浮窗。控制台的最新截图尚未收录。更换截图时使用真实界面，不要把账号标识留在图中。
@@ -80,3 +82,5 @@ Do not commit access tokens, refresh tokens, OAuth client secrets, CSRF tokens, 
 Keep one responsibility in each file. New view files stay within 180 lines. New logic and service files stay within 220 lines. Tests are exempt. When a file is already over its limit, put the new code in a new file and leave a call site in the old one. The table above lists the files that are already over the limit.
 
 Screenshots under `docs/screenshots/` show the menu bar and hover panels. Current console screenshots are not in the repository yet. Remove account identifiers from any replacement image.
+
+The app entry point is `Sources/QuotaBarApp/QuotaBarMain.swift`. Do not rename that file to `main.swift`. Swift 6.3 treats that filename as top-level code and rejects `@main`.
