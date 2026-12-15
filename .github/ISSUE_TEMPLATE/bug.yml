@@ -1,0 +1,25 @@
+name: 缺陷
+description: 用量显示、登录识别或打包结果与说明不一致
+title: "fix: "
+labels: []
+body:
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 实际结果
+      description: 描述看到的界面或错误。不要粘贴令牌、钥匙串内容、请求头或对话数据库。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: QuotaBar 版本与 macOS 版本
+      placeholder: QuotaBar 0.2.1，macOS 15.2
+    validations:
+      required: true

@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题
+    url: https://github.com/Yeyue56/QuotaBar/security/advisories/new
+    about: 令牌泄露、钥匙串读取或登录绕过请走安全通告，不要开公开 Issue。

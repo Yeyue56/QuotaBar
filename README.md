@@ -6,39 +6,55 @@ macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。�
 
 ## 下载
 
-当前版本是 [0.2.1](https://github.com/Yeyue56/cgbarstat/releases/tag/v0.2.1)，适用于 macOS 14 及以上的 Apple 芯片 Mac。
+当前版本是 [0.2.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.2.1)，适用于 macOS 14 及以上的 Apple 芯片 Mac。
 
-[下载 CGBarStat-0.2.1-arm64.zip](https://github.com/Yeyue56/cgbarstat/releases/download/v0.2.1/CGBarStat-0.2.1-arm64.zip)
+[下载 CGBarStat-0.2.1-arm64.zip](https://github.com/Yeyue56/QuotaBar/releases/download/v0.2.1/CGBarStat-0.2.1-arm64.zip)
 
-其余版本在 [Releases](https://github.com/Yeyue56/cgbarstat/releases)。
+其余版本在 [Releases](https://github.com/Yeyue56/QuotaBar/releases)。
 
 下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。当前构建没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择「打开」。macOS 26 及更新版本要在「系统设置 → 菜单栏」中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。
 
 ## 界面
 
-选择 Cursor 时，图标右侧从左到右是 CM、OM、GB。下图中这三项是 QuotaBar。
+选择 Cursor 时，图标右侧从左到右是 CM、OM、GB。菜单栏下行是本期已用百分比。
 
 ![菜单栏中的 CM、OM、GB](docs/screenshots/menu-bar.png)
 
-悬停 CM 打开 Cursor Models。第一行是额度百分比和本期 Tokens，第二行是今日 Tokens 占本期 Tokens 的比例和今日 Tokens，之后每行是一个模型的进度条、占比和 Tokens。模型列表下方是距离套餐到期的时间：达到一天时为天和小时，不足一天时为小时和分钟，后面加上「后过期」。已经到期时显示「套餐已过期」。响应里没有周期结束时间时不显示这一行。
+控制台顶部是同步时间和「刷新登录」，下面用分段控件切换 Cursor 与 Antigravity。Cursor 模式先排三项：本期总 Tokens、今日总 Tokens、套餐周期。套餐周期达到一天时为天和小时，不足一天时为小时和分钟，后面加上「后过期」。已经到期时显示「套餐已过期」。没有周期结束时间时这一项为「—」。
+
+![Cursor 控制台](docs/screenshots/cursor-console.png)
+
+每张模型池卡片左侧是本期已用额度和进度条，右侧是本期 Tokens。进度条下面，左侧是今日 Tokens 占本期 Tokens 的比例，右侧是今日 Tokens。再下面是「模型用量分布」和模型个数。每一行是色点、模型名、占比条、占比和 Tokens。模型名超出宽度时尾部省略，悬停显示完整名称。占比和 Tokens 分列，占比包含 `100.0%` 时仍在同一行。
+
+![控制台中悬停被省略的模型名](docs/screenshots/model-name-tooltip.png)
+
+悬停 CM 打开同一份 Cursor Models。套餐到期时间在标题右侧，计时规则与控制台的「套餐周期」相同。卡片内容与控制台里的 CM 卡片相同，底部是上次更新时间。
 
 ![Cursor Models 悬浮窗](docs/screenshots/cursor-models.png)
 
-悬停 OM 打开 Other Models，版式与 CM 相同。模型名在忽略大小写后包含 `composer`、`grok` 或 `cursor`，或者等于 `auto`、以 `auto-` 开头时归入 CM，其余归入 OM。图中的 `github_bugbot` 和 `default` 因此显示在 OM。
+悬停 OM 打开 Other Models，版式与 CM 相同。模型名在忽略大小写后包含 `composer`、`grok` 或 `cursor`，或者等于 `auto`、以 `auto-` 开头时归入 CM，其余归入 OM。图中的 Claude 与 Gemini 模型因此显示在 OM。
 
 ![Other Models 悬浮窗](docs/screenshots/other-models.png)
 
-悬停 GB 打开 Grok Bot。悬浮窗只有百分比和距离下次重置的时间。达到一天时显示天和小时，后面加上「后重置」。
+悬停 GB 打开 Grok Bot。标题右侧是下次重置时间：达到一天时为天和小时，不足一天时为小时和分钟，后面加上「后重置」。卡片内是已用额度和进度条，没有模型行。
 
 ![Grok Bot 悬浮窗](docs/screenshots/grok-bot.png)
 
-模型名超出宽度时尾部省略。悬停被省略的名称会显示完整名称。模型行的占比和 Tokens 分列显示，占比包含 `100.0%` 时仍在同一行。
+选择 Antigravity 时，图标右侧是 GM、CGM。菜单栏下行是 5 小时窗口的已用百分比。
 
-![悬停显示完整模型名](docs/screenshots/model-name-tooltip.png)
+![菜单栏中的 GM、CGM](docs/screenshots/menu-bar-antigravity.png)
 
-选择 Antigravity 时，图标右侧是 GM（Gemini Models）和 CGM（Claude and GPT models）。菜单栏下行是 5 小时窗口的已用百分比。悬浮窗先显示 5 小时剩余容量和重置时间，再显示每周剩余容量和重置时间，然后是已有用量的模型及其占比。没有用量的模型不列出。模型名超出宽度时，悬停显示完整名称。模型名包含 `gemini`（忽略大小写）时归入 GM，其余归入 CGM。窗口只按响应里的时长或名称区分，不用剩余时间猜测。
+控制台同样先排三项。本期总 Tokens 是 GM 与 CGM 当前每周窗口内的本地对话 Tokens 之和。今日总 Tokens 是其中不早于本地日历零点的部分。套餐周期是每周配额重置倒计时，后面加上「后重置」。两个池的每周重置相差不足 1 小时时显示较早的一次，相差更大时分列 GM 与 CGM。状态胶囊写明登录来自桌面应用还是 IDE，并带上更新时间。
 
-控制台与对应悬浮窗使用同一份数据。Antigravity 顶部与 Cursor 一样有三项：本期总 Tokens 是 GM 与 CGM 当前每周窗口内的本地对话 Tokens 之和，今日总 Tokens 是其中不早于本地日历零点的部分，套餐周期是每周配额重置倒计时。两个池的每周重置相差不足 1 小时时显示较早的一次，相差更大时分列 GM 与 CGM。状态胶囊写明登录来自桌面应用还是 IDE。应用只读取登录，不把令牌写回这两个应用。
+![Antigravity 控制台](docs/screenshots/antigravity-console.png)
+
+GM 与 CGM 卡片先显示 5 小时已用百分比和本周 Tokens，然后是 5 小时剩余与重置时间、每周剩余与重置时间。5 小时窗口仍是满额且没有重置时间时，重置位置显示「未开始计时」。再下面是「本周模型用量」：已有用量的模型、占本池本周 Tokens 的比例，以及 Tokens。没有用量的模型不列出。模型名包含 `gemini`（忽略大小写）时归入 GM，其余归入 CGM。窗口只按响应里的时长或名称区分，不用剩余时间猜测。
+
+悬停 GM、CGM 与控制台对应卡片使用同一份数据。标题右侧是登录来源。应用只读取登录，不把令牌写回桌面应用或 IDE。控制台底部提示可以悬停菜单栏各项预览模型池。
+
+![Gemini Models 悬浮窗](docs/screenshots/antigravity-gm.png)
+
+![Claude 与 GPT 悬浮窗](docs/screenshots/antigravity-cgm.png)
 
 ## 环境
 
@@ -52,12 +68,15 @@ macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。�
 从源码构建需要 Swift 6 工具链。
 
 ```bash
+python3 scripts/check-security.py
 swift test
 scripts/package-app.sh
 open QuotaBar.app
 ```
 
-`scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip，打包文件发布在 [Releases](https://github.com/Yeyue56/cgbarstat/releases)。
+`scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip，打包文件发布在 [Releases](https://github.com/Yeyue56/QuotaBar/releases)。
+
+拉取请求和 `main` 上的推送会运行凭据扫描、`swift test` 和应用打包。CI 没有钥匙串或真实登录，打包产物未签名，也不是正式发布。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全边界见 [SECURITY.md](SECURITY.md)。
 
 ## 数据来源
 
@@ -84,7 +103,7 @@ Antigravity 桌面应用正在运行时，先向本机回环地址上的语言�
 
 ## 状态栏与悬浮窗
 
-Cursor 的用量项按 GB、OM、CM 的顺序创建，图标最后创建，视觉顺序从左到右为图标、CM、OM、GB。Antigravity 按 CGM、GM、图标创建，视觉顺序为图标、GM、CGM。版式见上文界面一节。不足一天时重置时间是小时和分钟，达到一天时是天和小时。没有重置时间戳时显示「重置时间未知」。CM 和 OM 悬浮窗用同一套计时显示套餐到期时间，已经到期时显示「套餐已过期」。本机没有 Cursor 登录时，悬浮窗显示「未检测到本机 Cursor 登录」。令牌已加密但钥匙串尚未允许读取时，显示「本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。」。保存的 access token 和 refresh token 都被拒绝时，显示「本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。」，不再把上一份用量标成「数据已过期」。已经登录但这次没有拿到用量时，保留上一份数据并标明「数据已过期」；没有上一份数据时显示「用量暂时无法更新」。
+Cursor 的用量项按 GB、OM、CM 的顺序创建，图标最后创建，视觉顺序从左到右为图标、CM、OM、GB。Antigravity 按 CGM、GM、图标创建，视觉顺序为图标、GM、CGM。版式见上文界面一节。不足一天时重置时间是小时和分钟，达到一天时是天和小时。没有重置时间戳时显示「重置时间未知」。CM 和 OM 悬浮窗在标题右侧用同一套计时显示套餐到期时间，已经到期时显示「套餐已过期」。本机没有 Cursor 登录时，悬浮窗显示「未检测到本机 Cursor 登录」。令牌已加密但钥匙串尚未允许读取时，显示「本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。」。保存的 access token 和 refresh token 都被拒绝时，显示「本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。」，不再把上一份用量标成「数据已过期」。已经登录但这次没有拿到用量时，保留上一份数据并标明「数据已过期」；没有上一份数据时显示「用量暂时无法更新」。
 
 ## 刷新
 

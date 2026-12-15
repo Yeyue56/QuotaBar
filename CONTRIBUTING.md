@@ -1,0 +1,86 @@
+# 参与 QuotaBar
+
+[English](#english)
+
+QuotaBar 是 macOS 菜单栏应用，读取本机 Cursor 与 Antigravity 的登录状态和用量。贡献代码前请先读 [SECURITY.md](SECURITY.md)。
+
+## 分支
+
+`main` 受保护：
+
+- 不能直接推送，也不能强制推送或删除
+- 合并前必须通过 CI 的 `security`、`test`、`package`
+- 协作者的拉取请求需要至少一名审查者通过。仓库管理员可以绕过审查，用于合并自己的修复
+
+从最新的 `main` 建立分支。分支名使用 `feat/`、`fix/`、`docs/` 或 `chore/` 加简短英文说明。
+
+## 本地检查
+
+需要 Swift 6 工具链。
+
+```bash
+python3 scripts/check-security.py
+swift test
+scripts/package-app.sh
+```
+
+`scripts/package-app.sh` 在仓库根目录生成未签名的 `QuotaBar.app`。应用包和 zip 不进入版本库。
+
+## 提交内容
+
+不要提交 access token、refresh token、OAuth client secret、CSRF 令牌、钥匙串导出、`state.vscdb` 或 `~/.gemini` 下的对话数据库。测试只使用明显的假值。
+
+行为、命令或配置有变化时，同时更新 `README.md` 和 `README.en.md`。
+
+## 文件职责
+
+一个文件承担一类职责。新增代码遵守：
+
+- 视图文件不超过 180 行
+- 逻辑、服务和工具文件不超过 220 行
+- 测试文件不计入上述上限
+- 文件已经超过上限时，新逻辑写入新文件，原文件只保留调用
+
+下列文件目前超过上限。修改时不要继续把新界面或新请求堆进去：
+
+| 文件 | 行数 | 职责 |
+| --- | ---: | --- |
+| `Sources/QuotaBarCore/AntigravityUsageClient.swift` | 612 | Antigravity 配额请求、OAuth 发现与响应解析 |
+| `Sources/QuotaBarApp/UsagePanelView.swift` | 522 | 菜单栏悬浮窗 |
+| `Sources/QuotaBarApp/ConsoleWindow.swift` | 490 | 控制台与 Antigravity 悬浮内容 |
+| `Sources/QuotaBarCore/AntigravityQuota.swift` | 444 | 配额归类与面板文案 |
+| `Sources/QuotaBarCore/PeriodUsageClient.swift` | 419 | Cursor 用量请求 |
+| `Sources/QuotaBarCore/AntigravityLocalUsage.swift` | 351 | 本地对话记录统计 |
+| `Sources/QuotaBarCore/AntigravitySession.swift` | 325 | Antigravity 登录读取 |
+| `Sources/QuotaBarApp/QuotaTheme.swift` | 312 | 颜色、卡片和摘要组件 |
+| `Sources/QuotaBarApp/MenuBarController.swift` | 305 | 菜单栏状态项 |
+| `Sources/QuotaBarCore/MenuBarLabel.swift` | 287 | 百分比、Tokens 与倒计时文案 |
+| `Sources/QuotaBarApp/AppModel.swift` | 234 | 刷新调度 |
+
+应用入口在 `Sources/QuotaBarApp/QuotaBarMain.swift`。不要把这个文件改名为 `main.swift`：Swift 6.3 会把该文件名当成顶层代码，编译器因此拒绝 `@main`。
+
+## 界面截图
+
+`docs/screenshots/` 收录菜单栏、控制台和悬浮窗。更换截图时使用真实界面，不要把账号标识留在图中。
+
+## English
+
+QuotaBar is a macOS menu-bar app. It reads the local Cursor and Antigravity login state and quota. Read [SECURITY.md](SECURITY.md) before changing login or network code.
+
+`main` rejects direct pushes, force pushes, and deletion. A pull request must pass the `security`, `test`, and `package` checks. Collaborator pull requests need one approving review. Repository administrators can bypass that review when merging their own fixes.
+
+Start from current `main`. Name the branch `feat/`, `fix/`, `docs/`, or `chore/` plus a short English description.
+
+```bash
+python3 scripts/check-security.py
+swift test
+scripts/package-app.sh
+```
+
+Do not commit access tokens, refresh tokens, OAuth client secrets, CSRF tokens, keychain exports, `state.vscdb`, or conversation databases under `~/.gemini`. Tests use obvious placeholders. Update both `README.md` and `README.en.md` when behavior, commands, or configuration change.
+
+Keep one responsibility in each file. New view files stay within 180 lines. New logic and service files stay within 220 lines. Tests are exempt. When a file is already over its limit, put the new code in a new file and leave a call site in the old one. The table above lists the files that are already over the limit.
+
+Screenshots under `docs/screenshots/` show the menu bar, the console, and the hover panels. Remove account identifiers from any replacement image.
+
+The app entry point is `Sources/QuotaBarApp/QuotaBarMain.swift`. Do not rename that file to `main.swift`. Swift 6.3 treats that filename as top-level code and rejects `@main`.
