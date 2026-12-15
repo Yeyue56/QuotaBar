@@ -80,7 +80,7 @@ open QuotaBar.app
 
 这些接口没有公开兼容保证。没有重置时间戳时，界面显示「重置时间未知」，不用周期起点推算 7 天。
 
-Antigravity 先读登录钥匙串中的 `gemini` / `antigravity`。没有这一项时，再读 Antigravity IDE 的 `state.vscdb`。令牌只留在内存中。access token 临近到期或被拒绝时，用同一份登录里的 refresh token 向 `oauth2.googleapis.com` 换一次新的 access token，不写回桌面应用或 IDE。用量请求使用 `antigravity/hub` 客户端标识，否则汇总会缺少 Gemini Models。请求先发往 `daily-cloudcode-pa.googleapis.com` 的 `retrieveUserQuotaSummary`。这台主机没有可归类窗口或请求失败时，再问 `cloudcode-pa.googleapis.com`。响应里没有可归类的 5 小时或每周窗口时，对同一主机再请求一次 `fetchQuotaStatus`。拿到汇总后还会请求一次 `fetchAvailableModels`，并在只读扫描本机 `~/.gemini/antigravity*/conversations/*.db` 里的对话记录后，按 GM 与 CGM 各自的每周周期补齐各模型的 Tokens 与占比。自动重定向一律拒绝，只有当前这台主机上的 HTTPS 重定向会再请求一次。两台主机都拒绝后，才提示在 Antigravity 中重新登录。
+Antigravity 桌面应用正在运行时，先向本机回环地址上的语言服务器读取 `RetrieveUserQuotaSummary`，与桌面应用使用同一份配额。语言服务器没有响应时，再读登录钥匙串中的 `gemini` / `antigravity`。没有这一项时，再读 Antigravity IDE 的 `state.vscdb`。令牌只留在内存中。access token 临近到期或被拒绝时，用同一份登录里的 refresh token 向 `oauth2.googleapis.com` 换一次新的 access token，不写回桌面应用或 IDE。用量请求使用 `antigravity/hub` 客户端标识，否则汇总会缺少 Gemini Models。请求先发往 `daily-cloudcode-pa.googleapis.com` 的 `retrieveUserQuotaSummary`。这台主机没有可归类窗口或请求失败时，再问 `cloudcode-pa.googleapis.com`。响应里没有可归类的 5 小时或每周窗口时，对同一主机再请求一次 `fetchQuotaStatus`。拿到汇总后还会请求一次 `fetchAvailableModels`，并在只读扫描本机 `~/.gemini/antigravity*/conversations/*.db` 里的对话记录后，按 GM 与 CGM 各自的每周周期补齐各模型的 Tokens 与占比。自动重定向一律拒绝，只有当前这台主机上的 HTTPS 重定向会再请求一次。两台主机都拒绝后，才提示在 Antigravity 中重新登录。
 
 ## 状态栏与悬浮窗
 

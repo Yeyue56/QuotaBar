@@ -174,6 +174,13 @@ final class AppModel {
         guard RefreshPolicy.shouldRefresh(lastSuccess: antigravitySuccess, now: now, reason: reason) else { return }
         let session = antigravitySession.read()
         guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+        if session.needsHubBeforeCloud, let snapshot = await antigravityClient.fetchFromRunningHub(now: now) {
+            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            antigravitySuccess = snapshot.fetchedAt
+            setAntigravity(.ready(snapshot))
+            antigravityStore.save(snapshot)
+            return
+        }
         let credential: AntigravityCredential
         let source: AntigravityLoginSource
         switch session {
