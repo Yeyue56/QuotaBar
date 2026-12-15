@@ -89,19 +89,23 @@ public struct AntigravityPool: Equatable, Sendable, Codable {
     public var weekly: QuotaWindow?
     public var models: [AntigravityModel]
     public var periodTokens: Int?
+    /// 本地日历今日、且落在本池每周窗口内的 Tokens。没有扫到本周用量时为空。
+    public var todayTokens: Int?
 
     public init(
         usedPercent: Double?,
         fiveHour: QuotaWindow?,
         weekly: QuotaWindow?,
         models: [AntigravityModel],
-        periodTokens: Int? = nil
+        periodTokens: Int? = nil,
+        todayTokens: Int? = nil
     ) {
         self.usedPercent = usedPercent
         self.fiveHour = fiveHour
         self.weekly = weekly
         self.models = models
         self.periodTokens = periodTokens
+        self.todayTokens = todayTokens
     }
 
     public static let empty = AntigravityPool(usedPercent: nil, fiveHour: nil, weekly: nil, models: [])

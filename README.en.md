@@ -38,7 +38,7 @@ A model name that does not fit is truncated at the end. Hovering a truncated nam
 
 With Antigravity selected, GM (Gemini Models) and CGM (Claude and GPT models) appear to the right of the icon. The menu bar percentage is the 5-hour window’s used percentage. The hover panel lists the 5-hour remaining capacity and reset time, then the weekly remaining capacity and reset time, then each model that has usage, with its share. Models without usage are omitted. A truncated model name shows its full text on hover. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
 
-The console shows the same figures as the hover panel. After an Antigravity login is read, the console names whether it came from the desktop app or the IDE. The app only reads that login. It does not write tokens back to either app.
+The console shows the same figures as the hover panel, plus the same three summary tiles as Cursor. Period tokens are the local conversation tokens inside the current weekly window of GM and CGM combined. Today’s tokens are the part of that total from local midnight onward. The plan cycle is the weekly quota reset. When the two weekly resets are less than one hour apart, the earlier one is shown; a larger gap lists GM and CGM separately. The status pill names whether the login came from the desktop app or the IDE. The app only reads that login. It does not write tokens back to either app.
 
 ## Requirements
 

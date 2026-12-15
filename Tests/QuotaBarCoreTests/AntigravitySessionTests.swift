@@ -190,13 +190,36 @@ final class AntigravitySessionTests: XCTestCase {
         // Within CGM weekly cycle: claude-opus = 500 + 100 + 400 = 1000
         try insertBlob(db!, sql: "INSERT INTO steps (idx, metadata) VALUES (4, ?);", data: makeStepMetadata(created: 1_600_000, modelEnum: 20, input: 500, output: 100, cacheRead: 400, responseID: "resp-2"))
 
-        let local = AntigravityLocalUsage.read(directories: [dir], geminiStart: geminiStart, otherStart: otherStart)
+        let local = AntigravityLocalUsage.read(
+            directories: [dir],
+            geminiStart: geminiStart,
+            otherStart: otherStart,
+            dayStart: Date(timeIntervalSince1970: 1_500_000)
+        )
         let merged = AntigravityLocalUsage.apply(local, to: AntigravityBoards(gemini: .empty, other: .empty))
         XCTAssertEqual(merged.gemini.periodTokens, 1500)
+        XCTAssertEqual(merged.gemini.todayTokens, 0)
         XCTAssertEqual(merged.gemini.models.map(\.name), ["gemini-4-neon"])
         XCTAssertEqual(merged.other.periodTokens, 1000)
+        XCTAssertEqual(merged.other.todayTokens, 1000)
         XCTAssertEqual(merged.other.models.map(\.name), ["claude-opus"])
         XCTAssertEqual(AntigravityPanelCopy.resetText(now: geminiStart, resetAt: nil, remainingFraction: 1.0), "未开始计时")
+    }
+
+    func testCycleTextCollapsesCloseWeeklyResets() {
+        let now = Date(timeIntervalSince1970: 0)
+        let sooner = Date(timeIntervalSince1970: 3600)
+        let close = Date(timeIntervalSince1970: 4200)
+        XCTAssertEqual(
+            AntigravitySummaryCopy.cycleText(now: now, geminiReset: close, otherReset: sooner),
+            "1小时0分钟后重置"
+        )
+        let distant = Date(timeIntervalSince1970: 3 * 86_400)
+        XCTAssertEqual(
+            AntigravitySummaryCopy.cycleText(now: now, geminiReset: sooner, otherReset: distant),
+            "GM 1小时0分钟 · CGM 3天0小时"
+        )
+        XCTAssertEqual(AntigravitySummaryCopy.cycleText(now: now, geminiReset: nil, otherReset: nil), "—")
     }
 
     func testVendorDefaultsToCursorAndCachedAntigravityIsStale() throws {
