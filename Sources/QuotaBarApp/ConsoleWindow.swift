@@ -246,8 +246,12 @@ struct ConsoleView: View {
         case .antigravity:
             switch model.antigravity {
             case .ready(let snapshot):
+                let source = snapshot.loginSource == .desktop ? "桌面应用" : "IDE"
                 let sync = QuotaTheme.syncTimeText(fetchedAt: snapshot.fetchedAt, now: now)
-                return (snapshot.stale ? .stale : .online, snapshot.stale ? "数据已过期 · \(sync)" : sync)
+                if snapshot.stale {
+                    return (.stale, "数据已过期 · \(source)")
+                }
+                return (.online, "\(source) · \(sync)")
             case .signedOut:
                 return (.offline, "未登录")
             case .loginExpired:
@@ -418,11 +422,20 @@ struct ConsoleView: View {
                 action: { model.manualRefresh() }
             )
         } else if case .ready(let snapshot) = model.antigravity {
-            let totalWeek = sumOptional(snapshot.boards.gemini.periodTokens, snapshot.boards.other.periodTokens)
+            let totalPeriod = sumOptional(snapshot.boards.gemini.periodTokens, snapshot.boards.other.periodTokens)
+            let totalToday = sumOptional(snapshot.boards.gemini.todayTokens, snapshot.boards.other.todayTokens)
 
             HStack(spacing: 8) {
-                SummaryMetricTile(label: "本周总 Tokens", value: totalWeek.map(TokenQuantity.format) ?? "—")
-                SummaryMetricTile(label: "登录来源", value: snapshot.loginSource == .desktop ? "Antigravity 桌面应用" : "Antigravity IDE")
+                SummaryMetricTile(label: "本期总 Tokens", value: totalPeriod.map(TokenQuantity.format) ?? "—")
+                SummaryMetricTile(label: "今日总 Tokens", value: totalToday.map(TokenQuantity.format) ?? "—")
+                SummaryMetricTile(
+                    label: "套餐周期",
+                    value: AntigravitySummaryCopy.cycleText(
+                        now: now,
+                        geminiReset: snapshot.boards.gemini.weekly?.resetAt,
+                        otherReset: snapshot.boards.other.weekly?.resetAt
+                    )
+                )
             }
 
             QuotaCard {

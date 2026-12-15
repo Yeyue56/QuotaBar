@@ -3,17 +3,21 @@ import SQLite3
 
 /**
  * 模块：Antigravity 本机对话用量读取
- * 职责：只读扫描本地 conversations 目录下的 .db 文件里的 protobuf 记录，按池子各自的每周周期统计各模型 Tokens。
+ * 职责：只读扫描本地 conversations 目录下的 .db 文件里的 protobuf 记录，按各池每周窗口统计模型 Tokens，并分开累计本地日历今日的部分。
  * 边界：不写回任何文件；Cloud Code 接口不提供单模型 Tokens，这里补齐具体用过的模型与用量。
  */
 
 public struct AntigravityLocalTokens: Equatable, Sendable {
     public var gemini: [AntigravityModel]
     public var other: [AntigravityModel]
+    public var geminiToday: Int
+    public var otherToday: Int
 
-    public init(gemini: [AntigravityModel], other: [AntigravityModel]) {
+    public init(gemini: [AntigravityModel], other: [AntigravityModel], geminiToday: Int = 0, otherToday: Int = 0) {
         self.gemini = gemini
         self.other = other
+        self.geminiToday = geminiToday
+        self.otherToday = otherToday
     }
 
     public static let empty = AntigravityLocalTokens(gemini: [], other: [])
@@ -28,17 +32,21 @@ public enum AntigravityLocalUsage {
         ]
     }
 
-    /// 一次只读扫描最近修改过的会话库，分别按 GM 与 CGM 各自的每周起点累计 Tokens。
+    /// 一次只读扫描最近修改过的会话库。每周用量按各池起点累计，今日用量再要求不早于本地日历零点。
     public static func read(
         directories: [URL] = defaultDirectories(),
         geminiStart: Date,
-        otherStart: Date
+        otherStart: Date,
+        dayStart: Date? = nil
     ) -> AntigravityLocalTokens {
         var geminiTotals: [String: Int] = [:]
         var otherTotals: [String: Int] = [:]
+        var geminiToday = 0
+        var otherToday = 0
         let earliest = min(geminiStart, otherStart)
         let geminiUnix = geminiStart.timeIntervalSince1970
         let otherUnix = otherStart.timeIntervalSince1970
+        let todayUnix = (dayStart ?? Calendar.current.startOfDay(for: Date())).timeIntervalSince1970
         let fm = FileManager.default
 
         for directory in directories {
@@ -57,15 +65,20 @@ public enum AntigravityLocalUsage {
                     at: file,
                     geminiUnix: geminiUnix,
                     otherUnix: otherUnix,
+                    todayUnix: todayUnix,
                     geminiTotals: &geminiTotals,
-                    otherTotals: &otherTotals
+                    otherTotals: &otherTotals,
+                    geminiToday: &geminiToday,
+                    otherToday: &otherToday
                 )
             }
         }
 
         return AntigravityLocalTokens(
             gemini: geminiTotals.map { AntigravityModel(name: $0.key, usage: $0.value, key: $0.key) },
-            other: otherTotals.map { AntigravityModel(name: $0.key, usage: $0.value, key: $0.key) }
+            other: otherTotals.map { AntigravityModel(name: $0.key, usage: $0.value, key: $0.key) },
+            geminiToday: geminiToday,
+            otherToday: otherToday
         )
     }
 
@@ -73,16 +86,17 @@ public enum AntigravityLocalUsage {
     public static func apply(_ local: AntigravityLocalTokens, to boards: AntigravityBoards) -> AntigravityBoards {
         var gemini = boards.gemini
         var other = boards.other
-        applyPool(models: local.gemini, to: &gemini)
-        applyPool(models: local.other, to: &other)
+        applyPool(models: local.gemini, today: local.geminiToday, to: &gemini)
+        applyPool(models: local.other, today: local.otherToday, to: &other)
         return AntigravityBoards(gemini: gemini, other: other)
     }
 
-    private static func applyPool(models: [AntigravityModel], to pool: inout AntigravityPool) {
+    private static func applyPool(models: [AntigravityModel], today: Int, to pool: inout AntigravityPool) {
         let positive = models.filter { ($0.usage ?? 0) > 0 }
         guard !positive.isEmpty else { return }
         pool.models = AntigravityQuota.sorted(positive)
         pool.periodTokens = positive.compactMap(\.usage).reduce(0, +)
+        pool.todayTokens = today
     }
 
     /// 活跃会话可能把新记录写在 `-wal` 里，主库 mtime 会滞后。比较两者较新的修改时间。
@@ -106,8 +120,11 @@ public enum AntigravityLocalUsage {
         at url: URL,
         geminiUnix: TimeInterval,
         otherUnix: TimeInterval,
+        todayUnix: TimeInterval,
         geminiTotals: inout [String: Int],
-        otherTotals: inout [String: Int]
+        otherTotals: inout [String: Int],
+        geminiToday: inout Int,
+        otherToday: inout Int
     ) {
         guard let db = openReadOnly(url) else { return }
         defer { sqlite3_close(db) }
@@ -136,10 +153,14 @@ public enum AntigravityLocalUsage {
             if AntigravityQuota.isGemini(modelName) {
                 if record.createdUnix >= geminiUnix {
                     geminiTotals[modelName, default: 0] += record.totalTokens
+                    if record.createdUnix >= todayUnix {
+                        geminiToday += record.totalTokens
+                    }
                 }
-            } else {
-                if record.createdUnix >= otherUnix {
-                    otherTotals[modelName, default: 0] += record.totalTokens
+            } else if record.createdUnix >= otherUnix {
+                otherTotals[modelName, default: 0] += record.totalTokens
+                if record.createdUnix >= todayUnix {
+                    otherToday += record.totalTokens
                 }
             }
         }
