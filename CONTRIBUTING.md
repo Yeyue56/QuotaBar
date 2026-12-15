@@ -24,7 +24,17 @@ swift test
 scripts/package-app.sh
 ```
 
-`scripts/package-app.sh` 在仓库根目录生成未签名的 `QuotaBar.app`。应用包和 zip 不进入版本库。
+`scripts/package-app.sh` 在仓库根目录生成没有 Developer ID 签名的 `QuotaBar.app`。应用包和 zip 不进入版本库。
+
+## 发布
+
+正式安装包只从已经进入 `main` 的提交发布。Release 工作流不是拉取请求的必过检查。
+
+1. 更新 `Support/Info.plist`：`CFBundleShortVersionString` 写成 `X.Y.Z`，并提高 `CFBundleVersion`。
+2. 合并到 `main`。
+3. 在该提交上创建标签并推送，例如 `git tag v0.2.1 && git push origin v0.2.1`。只使用 `v` 加三位版本号，不附加预发布后缀。
+4. 工作流会重新执行凭据扫描、测试和打包，再上传 zip 与 SHA-256。标签不在 `main` 的历史上、版本号与标签不一致、应用包带有 Developer ID 签名、压缩包路径异常，或上传后的哈希不一致时，发布失败，并且不会覆盖已经公开的附件。
+5. 校验失败时工作流删除草稿、保留标签。修正后在 Actions 里手动运行 Release，输入同一个标签。已经公开的版本不会被替换。
 
 ## 提交内容
 
@@ -76,6 +86,10 @@ python3 scripts/check-security.py
 swift test
 scripts/package-app.sh
 ```
+
+`scripts/package-app.sh` writes an app bundle without a Developer ID signature. The bundle and zip are not committed.
+
+A Release is published only from a commit that is already on `main`. The Release workflow is not a required pull request check. Set `CFBundleShortVersionString` to `X.Y.Z`, increase `CFBundleVersion`, merge to `main`, then tag that commit and push the tag, for example `git tag v0.2.1 && git push origin v0.2.1`. The tag is `v` plus the three-part version, with no prerelease suffix. The workflow repeats the credential scan, tests, and packaging, then uploads the zip and its SHA-256. It fails without replacing a published release when the tag is not in `main`'s history, the version does not match the tag, the bundle has a Developer ID signature, the zip contains an unexpected path, or the uploaded checksum does not match. A failed check deletes the draft and keeps the tag. Run the Release workflow manually with the same tag to retry. A published version is not replaced.
 
 Do not commit access tokens, refresh tokens, OAuth client secrets, CSRF tokens, keychain exports, `state.vscdb`, or conversation databases under `~/.gemini`. Tests use obvious placeholders. Update both `README.md` and `README.en.md` when behavior, commands, or configuration change.
 

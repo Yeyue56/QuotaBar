@@ -23,6 +23,8 @@ jobs:
         uses: actions/checkout@v7
       - name: Scan tracked files for credentials and unsafe transport
         run: python3 scripts/check-security.py
+      - name: Check release rules
+        run: python3 scripts/publish-release.py --self-test
 
   test:
     name: test
@@ -52,15 +54,7 @@ jobs:
       - name: Package
         run: scripts/package-app.sh
       - name: Check the unsigned bundle
-        run: |
-          test -x QuotaBar.app/Contents/MacOS/QuotaBarApp
-          test "$(plutil -extract CFBundleIdentifier raw QuotaBar.app/Contents/Info.plist)" = "dev.quotabar.mac"
-          test "$(plutil -extract CFBundleExecutable raw QuotaBar.app/Contents/Info.plist)" = "QuotaBarApp"
-          if plutil -extract NSAppTransportSecurity.NSAllowsArbitraryLoads raw QuotaBar.app/Contents/Info.plist >/dev/null 2>&1; then
-            echo "NSAllowsArbitraryLoads must stay unset"
-            exit 1
-          fi
-          file QuotaBar.app/Contents/MacOS/QuotaBarApp | grep -q 'Mach-O'
+        run: scripts/verify-app-bundle.sh
       - name: Archive
         run: ditto -c -k --keepParent QuotaBar.app QuotaBar-macos.zip
       - name: Upload unsigned package
