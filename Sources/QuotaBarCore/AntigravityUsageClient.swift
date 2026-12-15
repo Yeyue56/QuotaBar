@@ -81,6 +81,7 @@ public struct AntigravityUsageClient: Sendable {
     public var userAgent: String
     public var localUsage: @Sendable (Date, Date) -> AntigravityLocalTokens
     public var oauthClients: @Sendable () -> [AntigravityOAuthClient]
+    public var hubLookup: @Sendable () -> AntigravityHubEndpoint?
 
     public init(http: any HTTPSending) {
         self.init(
@@ -89,7 +90,8 @@ public struct AntigravityUsageClient: Sendable {
             localUsage: { geminiStart, otherStart in
                 AntigravityLocalUsage.read(geminiStart: geminiStart, otherStart: otherStart)
             },
-            oauthClients: { AntigravityOAuth.discoverLocalClients() }
+            oauthClients: { AntigravityOAuth.discoverLocalClients() },
+            hubLookup: { AntigravityHubDiscovery.current() }
         )
     }
 
@@ -99,12 +101,21 @@ public struct AntigravityUsageClient: Sendable {
         localUsage: @escaping @Sendable (Date, Date) -> AntigravityLocalTokens = { _, _ in .empty },
         oauthClients: @escaping @Sendable () -> [AntigravityOAuthClient] = {
             [AntigravityOAuthClient(clientID: "test-client", clientSecret: "test-secret")]
-        }
+        },
+        hubLookup: @escaping @Sendable () -> AntigravityHubEndpoint? = { nil }
     ) {
         self.http = http
         self.userAgent = userAgent
         self.localUsage = localUsage
         self.oauthClients = oauthClients
+        self.hubLookup = hubLookup
+    }
+
+    /// 桌面应用正在运行、钥匙串里还没有可用登录时，直接读本机语言服务器。
+    public func fetchFromRunningHub(now: Date) async -> AntigravitySnapshot? {
+        guard let boards = await AntigravityHubQuota.fetch(http: http, lookup: hubLookup) else { return nil }
+        let merged = mergeLocalUsage(into: boards, now: now)
+        return AntigravitySnapshot(boards: merged, fetchedAt: now, stale: false, loginSource: .desktop)
     }
 
     /// 未过期的 access token 直接使用。过期或被 401 拒绝时，用 refresh token 在内存中换一次再请求。两台主机都拒绝才算登录失效。
@@ -118,6 +129,10 @@ public struct AntigravityUsageClient: Sendable {
         now: Date,
         canRefresh: Bool
     ) async throws -> AntigravitySnapshot {
+        if let boards = await AntigravityHubQuota.fetch(http: http, lookup: hubLookup) {
+            let merged = mergeLocalUsage(into: boards, now: now)
+            return AntigravitySnapshot(boards: merged, fetchedAt: now, stale: false, loginSource: source)
+        }
         var current = credential
         var refreshStillAllowed = canRefresh && current.refreshToken?.isEmpty == false
         if refreshStillAllowed, needsRefresh(current, now: now) {

@@ -37,6 +37,16 @@ public enum AntigravityLoginRead: Equatable, Sendable {
     case missing
     case sealed
     case token(AntigravityCredential, AntigravityLoginSource)
+
+    /// 钥匙串没有可用登录时，仍可先问正在运行的桌面应用。
+    public var needsHubBeforeCloud: Bool {
+        switch self {
+        case .missing, .sealed:
+            return true
+        case .token:
+            return false
+        }
+    }
 }
 
 public enum AntigravitySessionResolver {

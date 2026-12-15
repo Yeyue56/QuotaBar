@@ -223,6 +223,38 @@ final class AntigravitySessionTests: XCTestCase {
         AntigravityUsageClient(http: http, userAgent: "antigravity/test darwin/arm64")
     }
 
+    func testRunningHubSuppliesQuotaWithoutCloud() async throws {
+        let http = ScriptedHTTP(responses: [
+            HTTPResponse(statusCode: 200, data: Data("""
+            {"response":{"groups":[{"displayName":"Gemini Models","buckets":[{"bucketId":"gemini-5h","window":"5h","remainingFraction":0.5,"resetTime":"2026-12-16T00:00:00Z"}]}]}}
+            """.utf8)),
+        ])
+        let endpoint = AntigravityHubEndpoint(
+            url: URL(string: "http://127.0.0.1:9/exa.language_server_pb.LanguageServerService/RetrieveUserQuotaSummary")!,
+            csrfToken: "csrf-test"
+        )
+        let client = AntigravityUsageClient(http: http, userAgent: "test", hubLookup: { endpoint })
+        let snapshot = try await client.fetch(credential: credential(""), source: .desktop, now: Date(timeIntervalSince1970: 0))
+        XCTAssertEqual(http.urls.count, 1)
+        XCTAssertEqual(http.requests[0].value(forHTTPHeaderField: "x-codeium-csrf-token"), "csrf-test")
+        XCTAssertEqual(snapshot.boards.gemini.fiveHour?.remainingFraction, 0.5)
+    }
+
+    func testHubDiscoveryKeepsTheLiveServer() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("quotabar-hub-\(UUID().uuidString)", isDirectory: true)
+        let daemon = root.appendingPathComponent(".gemini/antigravity/daemon", isDirectory: true)
+        try FileManager.default.createDirectory(at: daemon, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let stale = daemon.appendingPathComponent("hub_1.json")
+        let live = daemon.appendingPathComponent("hub_2.json")
+        try Data(#"{"pid":999999,"httpPort":1,"csrfToken":"stale"}"#.utf8).write(to: stale)
+        try Data(#"{"pid":\#(ProcessInfo.processInfo.processIdentifier),"httpPort":49636,"csrfToken":"live"}"#.utf8).write(to: live)
+        try FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: stale.path)
+        let endpoint = try XCTUnwrap(AntigravityHubDiscovery.current(home: root.path))
+        XCTAssertEqual(endpoint.url.port, 49636)
+        XCTAssertEqual(endpoint.csrfToken, "live")
+    }
+
     private func credential(_ access: String, refresh: String? = nil, expiry: Date? = nil) -> AntigravityCredential {
         AntigravityCredential(accessToken: access, refreshToken: refresh, expiry: expiry)
     }
