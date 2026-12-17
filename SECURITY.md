@@ -27,7 +27,7 @@ Cursor 请求只发往 `api2.cursor.sh`、`cursor.com` 和 `www.cursor.com`。An
 - `test`：`swift test`
 - `package`：`scripts/package-app.sh` 生成没有 Developer ID 签名、也没有公证的应用包，并核对其标识。产物作为保留 7 天的工件上传，不是正式发布
 
-标签 `vX.Y.Z`，或对一个已经存在于 `main` 的同名标签手动重跑，会触发 Release 工作流。`gate` 作业只有 `contents: read`：它先用 `main` 上的脚本确认标签提交是 `main` 的祖先，然后才检出该提交并执行扫描、测试和打包。`publish` 作业才有 `contents: write`，并且只运行 `main` 上的发布脚本，把 `gate` 交出的应用包交给官方 `gh`。不使用第三方发布 Action，也不读取钥匙串。发布说明是固定模板加 SHA-256，不收录提交说明。文件上传后会再下载核对哈希，一致才把草稿改为公开。已经公开的 Release 不会被替换。低于当前 Latest 的版本不会被标成 Latest。Apple 芯片上的链接器可能给二进制加上 ad-hoc 签名；这种签名不能代替 Developer ID 或公证。
+标签 `vX.Y.Z`，或对一个已经存在于 `main` 的同名标签手动重跑，会触发 Release 工作流。`gate` 作业只有 `contents: read`：它先用 `main` 上的脚本确认标签提交是 `main` 的祖先，然后才检出该提交并执行扫描、测试和打包。`publish` 作业才有 `contents: write`，并且只运行 `main` 上的发布脚本，把 `gate` 交出的应用包交给官方 `gh`。这一步把该作业自带的令牌赋给 `GH_TOKEN`，不另建令牌，也不把令牌写进日志。不使用第三方发布 Action，也不读取钥匙串。发布说明是固定模板加 SHA-256，不收录提交说明。文件上传后会再下载核对哈希，一致才把草稿改为公开。已经公开的 Release 不会被替换。低于当前 Latest 的版本不会被标成 Latest。Apple 芯片上的链接器可能给二进制加上 ad-hoc 签名；这种签名不能代替 Developer ID 或公证。
 
 发现 `GOCSPX-` 前缀或 `.apps.googleusercontent.com` 后缀本身并不失败。这两段用于在本机二进制中定位客户端参数。完整的客户端标识或密钥会出现在扫描结果中并导致失败。
 
