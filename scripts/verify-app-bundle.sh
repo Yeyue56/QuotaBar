@@ -6,10 +6,23 @@ APP="${1:-QuotaBar.app}"
 BIN="$APP/Contents/MacOS/QuotaBarApp"
 PLIST="$APP/Contents/Info.plist"
 
-test -x "$BIN"
-test "$(plutil -extract CFBundleIdentifier raw "$PLIST")" = "dev.quotabar.mac"
-test "$(plutil -extract CFBundleExecutable raw "$PLIST")" = "QuotaBarApp"
-test "$(plutil -extract LSMinimumSystemVersion raw "$PLIST")" = "14.0"
+if [ ! -x "$BIN" ]; then
+  echo "executable bit missing: $BIN" >&2
+  ls -l "$APP/Contents/MacOS" >&2 || true
+  exit 1
+fi
+
+expect() {
+  got="$(plutil -extract "$1" raw "$PLIST")"
+  if [ "$got" != "$2" ]; then
+    echo "$1 is $got, expected $2" >&2
+    exit 1
+  fi
+}
+
+expect CFBundleIdentifier dev.quotabar.mac
+expect CFBundleExecutable QuotaBarApp
+expect LSMinimumSystemVersion 14.0
 BUILD="$(plutil -extract CFBundleVersion raw "$PLIST")"
 if ! printf '%s\n' "$BUILD" | grep -Eq '^[1-9][0-9]*$'; then
   echo "CFBundleVersion must be a positive integer" >&2
@@ -26,7 +39,10 @@ if plutil -extract NSAppTransportSecurity.NSAllowsArbitraryLoads raw "$PLIST" >/
   exit 1
 fi
 
-file "$BIN" | grep -q 'Mach-O'
+if ! file "$BIN" | grep -q 'Mach-O'; then
+  echo "executable is not Mach-O" >&2
+  exit 1
+fi
 ARCHS="$(lipo -archs "$BIN")"
 case "$ARCHS" in
   arm64|x86_64) ;;
