@@ -9,7 +9,8 @@ QuotaBar 是 macOS 菜单栏应用，读取本机 Cursor 与 Antigravity 的登�
 `main` 受保护：
 
 - 不能直接推送，也不能强制推送或删除
-- 合并前必须通过 CI 的 `security`、`test`、`package`
+- 合并前必须通过 CI 的 `security`、`test`
+- 开发分支每次推送都运行这两项。合并到 `main` 之后才自动打包
 - 协作者的拉取请求需要至少一名审查者通过。仓库管理员可以绕过审查，用于合并自己的修复
 
 从最新的 `main` 建立分支。分支名使用 `feat/`、`fix/`、`docs/` 或 `chore/` 加简短英文说明。
@@ -77,7 +78,7 @@ scripts/package-app.sh
 
 QuotaBar is a macOS menu-bar app. It reads the local Cursor and Antigravity login state and quota. Read [SECURITY.md](SECURITY.md) before changing login or network code.
 
-`main` rejects direct pushes, force pushes, and deletion. A pull request must pass the `security`, `test`, and `package` checks. Collaborator pull requests need one approving review. Repository administrators can bypass that review when merging their own fixes.
+`main` rejects direct pushes, force pushes, and deletion. A pull request must pass the `security` and `test` checks. Every push to a development branch runs those checks. The unsigned app package is built after the merge reaches `main`. Collaborator pull requests need one approving review. Repository administrators can bypass that review when merging their own fixes.
 
 Start from current `main`. Name the branch `feat/`, `fix/`, `docs/`, or `chore/` plus a short English description.
 
