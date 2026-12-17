@@ -89,7 +89,7 @@ struct UsagePanelView: View {
                 showStale: false
             )
             PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.grokStale)
-        case .geminiModels, .claudeGPTModels:
+        case .geminiModels, .claudeGPTModels, .gpt:
             EmptyView()
         }
     }

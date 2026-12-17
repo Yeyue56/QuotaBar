@@ -2,7 +2,7 @@
 
 [English](#english)
 
-QuotaBar 是 macOS 菜单栏应用，读取本机 Cursor 与 Antigravity 的登录状态和用量。贡献代码前请先读 [SECURITY.md](SECURITY.md)。
+QuotaBar 是 macOS 菜单栏应用，读取本机 Cursor、Antigravity 与 GPT 的登录状态和用量。贡献代码前请先读 [SECURITY.md](SECURITY.md)。
 
 ## 分支
 
@@ -58,15 +58,15 @@ scripts/package-app.sh
 | --- | ---: | --- |
 | `Sources/QuotaBarCore/AntigravityUsageClient.swift` | 612 | Antigravity 配额请求、OAuth 发现与响应解析 |
 | `Sources/QuotaBarApp/UsagePanelView.swift` | 522 | 菜单栏悬浮窗 |
-| `Sources/QuotaBarApp/ConsoleWindow.swift` | 490 | 控制台与 Antigravity 悬浮内容 |
+| `Sources/QuotaBarApp/ConsoleWindow.swift` | 503 | 控制台与 Antigravity 悬浮内容 |
 | `Sources/QuotaBarCore/AntigravityQuota.swift` | 444 | 配额归类与面板文案 |
 | `Sources/QuotaBarCore/PeriodUsageClient.swift` | 419 | Cursor 用量请求 |
 | `Sources/QuotaBarCore/AntigravityLocalUsage.swift` | 351 | 本地对话记录统计 |
 | `Sources/QuotaBarCore/AntigravitySession.swift` | 325 | Antigravity 登录读取 |
 | `Sources/QuotaBarApp/QuotaTheme.swift` | 312 | 颜色、卡片和摘要组件 |
-| `Sources/QuotaBarApp/MenuBarController.swift` | 305 | 菜单栏状态项 |
+| `Sources/QuotaBarApp/MenuBarController.swift` | 307 | 菜单栏状态项 |
 | `Sources/QuotaBarCore/MenuBarLabel.swift` | 287 | 百分比、Tokens 与倒计时文案 |
-| `Sources/QuotaBarApp/AppModel.swift` | 234 | 刷新调度 |
+| `Sources/QuotaBarApp/AppModel.swift` | 262 | 刷新调度 |
 
 应用入口在 `Sources/QuotaBarApp/QuotaBarMain.swift`。不要把这个文件改名为 `main.swift`：Swift 6.3 会把该文件名当成顶层代码，编译器因此拒绝 `@main`。
 
@@ -76,7 +76,7 @@ scripts/package-app.sh
 
 ## English
 
-QuotaBar is a macOS menu-bar app. It reads the local Cursor and Antigravity login state and quota. Read [SECURITY.md](SECURITY.md) before changing login or network code.
+QuotaBar is a macOS menu-bar app. It reads the local Cursor, Antigravity, and GPT login state and quota. Read [SECURITY.md](SECURITY.md) before changing login or network code.
 
 `main` rejects direct pushes, force pushes, and deletion. A pull request must pass the `security` and `test` checks. Every push to a development branch runs those checks. The unsigned app package is built after the merge reaches `main`. Collaborator pull requests need one approving review. Repository administrators can bypass that review when merging their own fixes.
 

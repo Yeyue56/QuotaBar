@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。控制台顶部切换 Cursor 与 Antigravity，并提供“刷新登录”按钮用于立即重新检测当前模式的本机登录状态与用量；菜单栏上的用量项跟随当前厂商。默认是 Cursor。每一项上行是简拼，下行是用量百分比。百分比绝对值达到 10 时保留 1 位小数，不足 10 时保留 2 位小数。
+macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。控制台顶部切换 Cursor、Antigravity 与 GPT，并提供“刷新登录”按钮用于立即重新检测当前模式的本机登录状态与用量；菜单栏上的用量项跟随当前厂商。默认是 Cursor。每一项上行是简拼，下行是用量百分比。百分比绝对值达到 10 时保留 1 位小数，不足 10 时保留 2 位小数。
 
 ## 下载
 
@@ -10,7 +10,7 @@ macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。�
 
 当前源码版本是 0.2.1。可以直接下载的是 [v0.2.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.2.1)，附件名为 `QuotaBar-0.2.1-arm64.zip`。
 
-下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。发布的包没有 Developer ID 签名，也没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择“打开”。macOS 26 及更新版本要在“系统设置 → 菜单栏”中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。
+下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。发布的包没有 Developer ID 签名，也没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择“打开”。macOS 26 及更新版本要在“系统设置 → 菜单栏”中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。查看 GPT 用量前，本机需已登录 Codex，或在 CC Switch 里启用一个 Codex 供应商。已发布的 0.2.1 安装包还不包含 GPT。
 
 ## 界面
 
@@ -54,12 +54,15 @@ GM 与 CGM 卡片先显示 5 小时已用百分比和本周 Tokens，然后是 5
 
 ![Claude 与 GPT 悬浮窗](docs/screenshots/antigravity-cgm.png)
 
+选择 GPT 时，图标右侧只有一项。窗口有已用比例时，上行是 `5H` 或 `WK`，下行是已用百分比；只有余额时下行显示余额。CC Switch 的当前 Codex 供应商没有打开用量查询时，菜单栏显示“—”，控制台说明打开“配置用量查询”后才会显示余量和用量。换成另一张供应商后，菜单栏和控制台都改显示新供应商。
+
 ## 环境
 
 - macOS 14 或更新版本
 - Apple 芯片
 - 查看 Cursor 时，本机已安装并登录 Cursor
 - 查看 Antigravity 时，本机已登录 Antigravity 桌面应用或 Antigravity IDE
+- 查看 GPT 时，本机已登录 Codex，或已在 CC Switch 里启用一个 Codex 供应商
 
 ## 构建与运行
 
@@ -99,13 +102,15 @@ open QuotaBar.app
 
 Antigravity 桌面应用正在运行时，先向本机回环地址上的语言服务器读取 `RetrieveUserQuotaSummary`，与桌面应用使用同一份配额。语言服务器没有响应时，再读登录钥匙串中的 `gemini` / `antigravity`。没有这一项时，再读 Antigravity IDE 的 `state.vscdb`。令牌只留在内存中。access token 临近到期或被拒绝时，用同一份登录里的 refresh token 向 `oauth2.googleapis.com` 换一次新的 access token，不写回桌面应用或 IDE。用量请求使用 `antigravity/hub` 客户端标识，否则汇总会缺少 Gemini Models。请求先发往 `daily-cloudcode-pa.googleapis.com` 的 `retrieveUserQuotaSummary`。这台主机没有可归类窗口或请求失败时，再问 `cloudcode-pa.googleapis.com`。响应里没有可归类的 5 小时或每周窗口时，对同一主机再请求一次 `fetchQuotaStatus`。拿到汇总后还会请求一次 `fetchAvailableModels`，并在只读扫描本机 `~/.gemini/antigravity*/conversations/*.db` 里的对话记录后，按 GM 与 CGM 各自的每周周期补齐各模型的 Tokens 与占比。自动重定向一律拒绝，只有当前这台主机上的 HTTPS 重定向会再请求一次。两台主机都拒绝后，才提示在 Antigravity 中重新登录。
 
+GPT 每次刷新都只读打开 `~/.cc-switch/cc-switch.db`，读取 `app_type` 为 `codex` 且 `is_current` 为 1 的那一行。类别是 `official`，或既没有 API Key 也没有 HTTPS 地址时，按顺序读取 `~/.codex/auth.json`、`~/.cc-switch/codex_oauth_auth.json`、`~/.cc-switch/codex-login-stash.json`。官方用量只请求 `https://chatgpt.com/backend-api/wham/usage`。这一版不向登录服务换发令牌；服务器拒绝保存的登录时，提示在 Codex 里重新登录。第三方供应商没有打开用量查询时不发请求，菜单栏显示“—”，控制台说明要在供应商卡片里打开“配置用量查询”。查询地址必须是该供应商自己的 HTTPS 主机上的固定路径，应用才带上这张卡的密钥去请求。自定义脚本不执行，只说明 QuotaBar 不执行脚本。在 CC Switch 里换成另一张供应商后，下一次刷新改读新的当前行，不保留上一张卡的余量。API Key、access token 和脚本都不写入快照。Cursor 与 Antigravity 的读取和请求不经过这条路径。
+
 ## 状态栏与悬浮窗
 
-Cursor 的用量项按 GB、OM、CM 的顺序创建，图标最后创建，视觉顺序从左到右为图标、CM、OM、GB。Antigravity 按 CGM、GM、图标创建，视觉顺序为图标、GM、CGM。版式见上文界面一节。不足一天时重置时间是小时和分钟，达到一天时是天和小时。没有重置时间戳时显示“重置时间未知”。CM 和 OM 悬浮窗在标题右侧用同一套计时显示套餐到期时间，已经到期时显示“套餐已过期”。本机没有 Cursor 登录时，悬浮窗显示“未检测到本机 Cursor 登录”。令牌已加密但钥匙串尚未允许读取时，显示“本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。”。保存的 access token 和 refresh token 都被拒绝时，显示“本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。”，不再把上一份用量标成“数据已过期”。已经登录但这次没有拿到用量时，保留上一份数据并标明“数据已过期”；没有上一份数据时显示“用量暂时无法更新”。
+Cursor 的用量项按 GB、OM、CM 的顺序创建，图标最后创建，视觉顺序从左到右为图标、CM、OM、GB。Antigravity 按 CGM、GM、图标创建，视觉顺序为图标、GM、CGM。GPT 只有一项，视觉顺序为图标、GPT；有已用比例时上行改为 `5H` 或 `WK`，只有余额时下行显示余额。版式见上文界面一节。不足一天时重置时间是小时和分钟，达到一天时是天和小时。没有重置时间戳时显示“重置时间未知”。CM 和 OM 悬浮窗在标题右侧用同一套计时显示套餐到期时间，已经到期时显示“套餐已过期”。本机没有 Cursor 登录时，悬浮窗显示“未检测到本机 Cursor 登录”。令牌已加密但钥匙串尚未允许读取时，显示“本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。”。保存的 access token 和 refresh token 都被拒绝时，显示“本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。”，不再把上一份用量标成“数据已过期”。已经登录但这次没有拿到用量时，保留上一份数据并标明“数据已过期”；没有上一份数据时显示“用量暂时无法更新”。
 
 ## 刷新
 
-应用启动、每 300 秒、系统唤醒时刷新。钥匙串尚未允许读取时仍按 300 秒刷新，以免反复弹出系统询问。保存的登录被服务器拒绝时改为每 15 秒重试，Cursor 重新登录写入新令牌后不必退出本应用。面板从隐藏变为显示时，若距离上次成功超过 30 秒，再刷新一次。
+应用启动、系统唤醒时刷新。Cursor 与 Antigravity 每 300 秒刷新。钥匙串尚未允许读取时仍按 300 秒刷新，以免反复弹出系统询问。保存的登录被服务器拒绝时改为每 15 秒重试，Cursor 重新登录写入新令牌后不必退出本应用。面板从隐藏变为显示时，若距离上次成功超过 30 秒，再刷新一次。GPT 在同一供应商下每 60 秒刷新；CC Switch 的当前供应商变了就立刻改读新供应商，不等这个间隔。
 
 ## 社区
 

@@ -16,6 +16,7 @@ final class MenuBarController: NSObject {
         meter: .cursorModels,
         cursor: .signedOut,
         antigravity: .signedOut,
+        gpt: .signedOut,
         now: Date()
     ))
     private let console = ConsoleController()
@@ -137,6 +138,7 @@ final class MenuBarController: NSObject {
                 meter: shown,
                 cursor: model.display,
                 antigravity: model.antigravity,
+                gpt: model.gpt,
                 now: Date()
             )
             position(panel, relativeTo: button)
