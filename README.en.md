@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-A macOS menu bar app. The leftmost item is the QuotaBar icon. Click it to open the console. The console switches between Cursor and Antigravity and includes a manual refresh button to re-check the local login session and usage for the active vendor immediately; the menu bar items follow the selected vendor. Cursor is the default. The top line of each usage item is the abbreviation, and the bottom line is the usage percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
+A macOS menu bar app. The leftmost item is the QuotaBar icon. Click it to open the console. The console switches between Cursor, Antigravity, and GPT and includes a manual refresh button to re-check the local login session and usage for the active vendor immediately; the menu bar items follow the selected vendor. Cursor is the default. The top line of each usage item is the abbreviation, and the bottom line is the usage percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
 
 ## Download
 
@@ -10,7 +10,7 @@ Installers are attached to [Releases](https://github.com/Yeyue56/QuotaBar/releas
 
 The source version is 0.2.1. The release that can be downloaded today is [v0.2.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.2.1), asset `QuotaBar-0.2.1-arm64.zip`.
 
-Unzip the download to get the app bundle (`QuotaBar.app` when built from source). A published build has no Developer ID signature and is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow QuotaBar under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in.
+Unzip the download to get the app bundle (`QuotaBar.app` when built from source). A published build has no Developer ID signature and is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow QuotaBar under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in. GPT usage needs a local Codex login, or a Codex provider enabled in CC Switch. The published 0.2.1 installer does not include GPT yet.
 
 ## Interface
 
@@ -54,12 +54,15 @@ Hovering GM or CGM uses the same figures as the matching console card. The login
 
 ![Claude and GPT panel](docs/screenshots/antigravity-cgm.png)
 
+With GPT selected, one item appears to the right of the icon. When a window has a used percentage, the top line is `5H` or `WK` and the bottom line is that percentage. A balance-only response shows the balance on the bottom line. When the current CC Switch Codex provider has not enabled usage query, the menu item shows “—” and the console says to turn on “配置用量查询” before remaining quota can appear. After the user switches providers, the menu bar and console show the new provider.
+
 ## Requirements
 
 - macOS 14 or later
 - Apple silicon
 - Cursor installed and signed in on this Mac when viewing Cursor
 - Antigravity desktop app or Antigravity IDE signed in when viewing Antigravity
+- Codex signed in, or a Codex provider enabled in CC Switch, when viewing GPT
 
 ## Build and run
 
@@ -99,13 +102,15 @@ These endpoints have no public compatibility guarantee. When the reset timestamp
 
 When the Antigravity desktop app is running, QuotaBar first reads `RetrieveUserQuotaSummary` from the language server on the local loopback address, the same quota the desktop app shows. When that server does not respond, it reads the login keychain item `gemini` / `antigravity`. When that item is absent, it reads Antigravity IDE’s `state.vscdb`. The token stays in memory. When the access token is near expiry or is rejected, the same login’s refresh token is exchanged once at `oauth2.googleapis.com` for a new access token. That new token is not written back to the desktop app or the IDE. Usage requests identify themselves as `antigravity/hub`. Without that identity the summary omits Gemini Models. Requests go first to `retrieveUserQuotaSummary` on `daily-cloudcode-pa.googleapis.com`. When that host has no classifiable window or the request fails, the app asks `cloudcode-pa.googleapis.com`. When a response has no classifiable 5-hour or weekly window, the app requests `fetchQuotaStatus` once on that same host. After a summary is read, the app requests `fetchAvailableModels` once and reads local `~/.gemini/antigravity*/conversations/*.db` files in read-only mode to fill each used model’s weekly token counts and share for GM and CGM. Automatic redirects are refused. An HTTPS redirect is retried once only when the new host is the host just requested. The sign-in rejection is shown only after both hosts refuse.
 
+On each GPT refresh, QuotaBar opens `~/.cc-switch/cc-switch.db` read-only and reads the row whose `app_type` is `codex` and whose `is_current` is 1. When that provider’s category is `official`, or it has neither an API key nor an HTTPS address, the app reads `~/.codex/auth.json`, then `~/.cc-switch/codex_oauth_auth.json`, then `~/.cc-switch/codex-login-stash.json`. Official usage is requested only from `https://chatgpt.com/backend-api/wham/usage`. This version does not exchange a new token with the login service. When the saved login is rejected, the console asks the user to sign in again in Codex. A third-party provider with usage query disabled gets no request: the menu shows “—” and the console explains that “配置用量查询” has to be turned on. A request is sent with that card’s key only when the query address is a fixed path on that provider’s own HTTPS host. Custom scripts are not executed. After CC Switch switches to another provider, the next refresh reads the new current row and does not keep the previous card’s numbers. API keys, access tokens, and scripts are not stored in the snapshot. Cursor and Antigravity do not use this path.
+
 ## Menu bar and panels
 
-Cursor usage items are created in the order GB, OM, CM, and the icon is created last, so the visual order from left to right is the icon, CM, OM, GB. Antigravity items are created as CGM, GM, then the icon, so the visual order is the icon, GM, CGM. The layout is shown in Interface above. Below one day, the reset time is hours and minutes. At one day or more, it is days and hours. When the reset timestamp is absent, the text is “重置时间未知”. The CM and OM panels show one shared plan countdown on the right of the title. When that period has ended, the text is “套餐已过期”. With no local Cursor login, the panel says “未检测到本机 Cursor 登录”. When the saved login is encrypted and the keychain has not allowed decryption, the panel says “本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。”. When both the saved access token and refresh token are rejected, the panel says “本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。” and does not keep labeling the previous usage as “数据已过期”. When a login is present but this refresh did not return usage, the previous snapshot stays and is marked “数据已过期”. With no previous snapshot, the panel says “用量暂时无法更新”.
+Cursor usage items are created in the order GB, OM, CM, and the icon is created last, so the visual order from left to right is the icon, CM, OM, GB. Antigravity items are created as CGM, GM, then the icon, so the visual order is the icon, GM, CGM. GPT has one item, so the visual order is the icon, then GPT. A measured window uses `5H` or `WK` on the top line. A balance-only response shows the balance on the bottom line. The layout is shown in Interface above. Below one day, the reset time is hours and minutes. At one day or more, it is days and hours. When the reset timestamp is absent, the text is “重置时间未知”. The CM and OM panels show one shared plan countdown on the right of the title. When that period has ended, the text is “套餐已过期”. With no local Cursor login, the panel says “未检测到本机 Cursor 登录”. When the saved login is encrypted and the keychain has not allowed decryption, the panel says “本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。”. When both the saved access token and refresh token are rejected, the panel says “本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。” and does not keep labeling the previous usage as “数据已过期”. When a login is present but this refresh did not return usage, the previous snapshot stays and is marked “数据已过期”. With no previous snapshot, the panel says “用量暂时无法更新”.
 
 ## Refresh
 
-The app refreshes at launch, every 300 seconds, and when the system wakes. While the keychain has not allowed decryption, the interval stays at 300 seconds, so the system prompt is not repeated on the short timer. While the server rejects the saved login, the app retries every 15 seconds, so a new Cursor login is picked up without quitting this app. When a panel changes from hidden to visible, it refreshes again if the last success was more than 30 seconds ago.
+The app refreshes at launch and when the system wakes. Cursor and Antigravity refresh every 300 seconds. While the keychain has not allowed decryption, the interval stays at 300 seconds, so the system prompt is not repeated on the short timer. While the server rejects the saved login, the app retries every 15 seconds, so a new Cursor login is picked up without quitting this app. When a panel changes from hidden to visible, it refreshes again if the last success was more than 30 seconds ago. GPT refreshes every 60 seconds while the same provider stays current. When CC Switch changes the current provider, the next refresh reads that provider without waiting for the interval.
 
 ## Community
 

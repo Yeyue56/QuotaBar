@@ -2,7 +2,7 @@
 
 [English](#english)
 
-QuotaBar 在本机读取 Cursor 与 Antigravity 的登录材料，并用这些材料向对应服务查询用量。仓库、CI 和应用包都不保存这些材料。
+QuotaBar 在本机读取 Cursor、Antigravity 与 GPT 的登录材料，并用这些材料向对应服务查询用量。仓库、CI 和应用包都不保存这些材料。
 
 ## 本机读取范围
 
@@ -10,12 +10,13 @@ QuotaBar 在本机读取 Cursor 与 Antigravity 的登录材料，并用这些�
 - Antigravity：登录钥匙串项 `gemini` / `antigravity`，否则读取 IDE 的 `state.vscdb`。桌面应用正在运行时，向 `127.0.0.1` 上的语言服务器读取配额。refresh token 只在内存中向 `oauth2.googleapis.com` 换一次 access token，不写回桌面应用或 IDE。
 - OAuth 客户端标识从本机已安装的 Antigravity 二进制中发现，不写进源码。
 - 模型 Tokens 来自本机对话数据库的只读扫描。
+- GPT：只读 `~/.cc-switch/cc-switch.db` 里当前的 Codex 供应商，以及 `~/.codex/auth.json`、`~/.cc-switch/codex_oauth_auth.json`、`~/.cc-switch/codex-login-stash.json`。不写回这些文件，不执行用量脚本。
 
-用量快照只保留百分比、Tokens、重置时间和登录来源，不保留令牌。
+用量快照只保留百分比、Tokens、重置时间、登录来源、供应商名称和提示，不保留令牌或 API Key。
 
 ## 网络边界
 
-Cursor 请求只发往 `api2.cursor.sh`、`cursor.com` 和 `www.cursor.com`。Antigravity 云端请求只发往 `daily-cloudcode-pa.googleapis.com`、`cloudcode-pa.googleapis.com` 和 `oauth2.googleapis.com`。自动重定向一律拒绝；只有当前允许的主机上的 HTTPS 重定向会再请求一次。明文 HTTP 只允许 `127.0.0.1` 与 `localhost`。`Info.plist` 不开启 `NSAllowsArbitraryLoads`。
+Cursor 请求只发往 `api2.cursor.sh`、`cursor.com` 和 `www.cursor.com`。Antigravity 云端请求只发往 `daily-cloudcode-pa.googleapis.com`、`cloudcode-pa.googleapis.com` 和 `oauth2.googleapis.com`。GPT 官方用量只请求 `https://chatgpt.com/backend-api/wham/usage`。第三方用量只请求当前供应商自己的 HTTPS 主机。自动重定向一律拒绝；只有当前允许的主机上的 HTTPS 重定向会再请求一次。明文 HTTP 只允许 `127.0.0.1` 与 `localhost`。`Info.plist` 不开启 `NSAllowsArbitraryLoads`。
 
 源码不调用 `print`、`NSLog`、`debugPrint` 或 `dump`。错误值不携带响应正文。
 
@@ -37,11 +38,11 @@ Cursor 请求只发往 `api2.cursor.sh`、`cursor.com` 和 `www.cursor.com`。An
 
 ## English
 
-QuotaBar reads Cursor and Antigravity login material on the local Mac and uses it only to query quota. The repository, CI, and the app bundle do not store that material.
+QuotaBar reads Cursor, Antigravity, and GPT login material on the local Mac and uses it only to query quota. The repository, CI, and the app bundle do not store that material.
 
-Cursor tokens come from `state.vscdb`. Encrypted values are unwrapped in memory with the login keychain item `Cursor Safe Storage`. A replacement token is written back only when the server issues one. Antigravity login comes from the keychain item `gemini` / `antigravity`, or from the IDE database when that item is absent. While the desktop app is running, quota is read from its language server on `127.0.0.1`. A refresh token is exchanged once in memory at `oauth2.googleapis.com` and is not written back. OAuth client parameters are discovered from the installed Antigravity binary and are not stored in source. Quota snapshots keep percentages, token counts, reset times, and the login source. They do not keep tokens.
+Cursor tokens come from `state.vscdb`. Encrypted values are unwrapped in memory with the login keychain item `Cursor Safe Storage`. A replacement token is written back only when the server issues one. Antigravity login comes from the keychain item `gemini` / `antigravity`, or from the IDE database when that item is absent. While the desktop app is running, quota is read from its language server on `127.0.0.1`. A refresh token is exchanged once in memory at `oauth2.googleapis.com` and is not written back. OAuth client parameters are discovered from the installed Antigravity binary and are not stored in source. GPT reads the current Codex provider from `~/.cc-switch/cc-switch.db` and, when that provider is an official login, reads `~/.codex/auth.json`, `~/.cc-switch/codex_oauth_auth.json`, or `~/.cc-switch/codex-login-stash.json`. Those files are not written back, and usage scripts are not executed. Quota snapshots keep percentages, token counts, reset times, the login source, the provider name, and a notice. They do not keep tokens or API keys.
 
-Cursor requests go only to `api2.cursor.sh`, `cursor.com`, and `www.cursor.com`. Antigravity cloud requests go only to `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com`, and `oauth2.googleapis.com`. Automatic redirects are refused. An HTTPS redirect is retried once only on the host just requested. Cleartext HTTP is limited to `127.0.0.1` and `localhost`. `NSAllowsArbitraryLoads` stays off. Application source does not call `print`, `NSLog`, `debugPrint`, or `dump`.
+Cursor requests go only to `api2.cursor.sh`, `cursor.com`, and `www.cursor.com`. Antigravity cloud requests go only to `daily-cloudcode-pa.googleapis.com`, `cloudcode-pa.googleapis.com`, and `oauth2.googleapis.com`. Official GPT usage is requested only from `https://chatgpt.com/backend-api/wham/usage`. A third-party usage request goes only to that provider’s own HTTPS host. Automatic redirects are refused. An HTTPS redirect is retried once only on the host just requested. Cleartext HTTP is limited to `127.0.0.1` and `localhost`. `NSAllowsArbitraryLoads` stays off. Application source does not call `print`, `NSLog`, `debugPrint`, or `dump`.
 
 Every branch push and every pull request runs `security` and `test` without a keychain, login database, or live token. A job can run for up to six hours, which is the GitHub-hosted runner limit. The `package` job runs only on `main`, after those checks pass. It produces a bundle without a Developer ID signature and uploads it as an artifact kept for 90 days, not as a release. Actions artifacts cannot be kept forever; the durable installer remains the Release. A `vX.Y.Z` tag, or a manual rerun for a tag already on `main`, starts the Release workflow. The `gate` job has `contents: read` only. It uses the script on `main` to require that the tagged commit is an ancestor of `main` before checking out that commit, then runs the scan, tests, and packaging. The `publish` job is the one with `contents: write`. It runs the publisher from `main` and gives the app built by `gate` to the official `gh` command. The workflow does not use a third-party release action and does not read the keychain. Release notes are a fixed template plus the SHA-256. Commit messages are not copied. The uploaded files are downloaded and hashed again, and the draft is published only when the hashes match. A published release is not replaced. A version older than the current Latest is not marked Latest. The Apple silicon linker may ad-hoc sign the binary; that signature is not a Developer ID signature and is not notarization.
 

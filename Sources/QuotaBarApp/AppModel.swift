@@ -7,6 +7,7 @@ import QuotaBarCore
 final class AppModel {
     private(set) var display: UsageDisplay
     private(set) var antigravity: AntigravityDisplay
+    private(set) var gpt: GPTDisplay
     private(set) var vendor: VendorID
     private(set) var phases: [Meter: HoverPhase]
     private(set) var isRefreshing = false
@@ -14,7 +15,8 @@ final class AppModel {
 
     private var cursorSuccess: Date?
     private var antigravitySuccess: Date?
-    private var generation = 0
+    var gptSuccess: Date?
+    private(set) var generation = 0
     private let store: any SnapshotPersisting
     private let antigravityStore: AntigravitySnapshotStore
     private let selection: VendorSelectionStore
@@ -22,6 +24,8 @@ final class AppModel {
     private let client: PeriodUsageClient
     private let antigravitySession: AntigravitySessionReader
     private let antigravityClient: AntigravityUsageClient
+    let gptClient: GPTUsageClient
+    let gptStore: GPTSnapshotStore
 
     init(
         store: any SnapshotPersisting,
@@ -30,7 +34,9 @@ final class AppModel {
         reader: CursorSessionReader,
         client: PeriodUsageClient,
         antigravitySession: AntigravitySessionReader,
-        antigravityClient: AntigravityUsageClient
+        antigravityClient: AntigravityUsageClient,
+        gptClient: GPTUsageClient,
+        gptStore: GPTSnapshotStore
     ) {
         self.store = store
         self.antigravityStore = antigravityStore
@@ -39,6 +45,8 @@ final class AppModel {
         self.client = client
         self.antigravitySession = antigravitySession
         self.antigravityClient = antigravityClient
+        self.gptClient = gptClient
+        self.gptStore = gptStore
         vendor = selection.load()
         phases = Dictionary(uniqueKeysWithValues: Meter.allCases.map { ($0, HoverPhase.idle) })
         if let cached = store.load() {
@@ -51,12 +59,19 @@ final class AppModel {
         } else {
             antigravity = .signedOut
         }
+        if let cached = gptStore.load() {
+            gpt = .ready(cached)
+        } else {
+            gpt = .signedOut
+        }
     }
 
     func labels() -> [StatusItemLabel] {
         switch vendor {
         case .cursor:
             return DisplayUpdate.labels(for: display)
+        case .gpt:
+            return GPTMenuLabel.labels(for: gpt)
         case .antigravity:
             switch antigravity {
             case .ready(let snapshot):
@@ -102,6 +117,8 @@ final class AppModel {
             await refreshCursor(reason)
         case .antigravity:
             await refreshAntigravity(reason)
+        case .gpt:
+            await refreshGPT(reason)
         }
     }
 
@@ -114,6 +131,12 @@ final class AppModel {
                 return RefreshPolicy.loginExpiredInterval
             }
             return RefreshPolicy.timerInterval
+        case .gpt:
+            if case .loginExpired = gpt {
+                return RefreshPolicy.loginExpiredInterval
+            }
+            // CC Switch 换供应商后，不必等 Cursor 的 5 分钟周期。
+            return 60
         }
     }
 
@@ -229,6 +252,11 @@ final class AppModel {
 
     private func setAntigravity(_ newValue: AntigravityDisplay) {
         antigravity = newValue
+        onChange()
+    }
+
+    func setGPT(_ newValue: GPTDisplay) {
+        gpt = newValue
         onChange()
     }
 }

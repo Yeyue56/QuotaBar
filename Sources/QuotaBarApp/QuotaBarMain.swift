@@ -38,7 +38,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             reader: CursorSessionReader(),
             client: PeriodUsageClient(http: URLSessionHTTP(session: session)),
             antigravitySession: AntigravityLiveSession.reader(),
-            antigravityClient: AntigravityUsageClient(http: URLSessionHTTP(session: session))
+            antigravityClient: AntigravityUsageClient(http: URLSessionHTTP(session: session)),
+            gptClient: GPTUsageClient(
+                http: URLSessionHTTP(session: session),
+                reader: GPTSessionReader(paths: .live())
+            ),
+            gptStore: GPTSnapshotStore()
         )
         self.model = model
         menuBar = MenuBarController(model: model)

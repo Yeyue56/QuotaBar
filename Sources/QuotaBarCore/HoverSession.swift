@@ -98,6 +98,7 @@ public enum Meter: String, CaseIterable, Equatable, Sendable, Codable, Hashable 
     case grokBot
     case geminiModels
     case claudeGPTModels
+    case gpt
 }
 
 public enum MeterOrder {
@@ -112,6 +113,8 @@ public enum MeterOrder {
             return visualOrder
         case .antigravity:
             return [.geminiModels, .claudeGPTModels]
+        case .gpt:
+            return [.gpt]
         }
     }
 

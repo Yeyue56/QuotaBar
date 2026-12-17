@@ -8,6 +8,7 @@ import Foundation
 public enum VendorID: String, Codable, Sendable, CaseIterable {
     case cursor
     case antigravity
+    case gpt
 }
 
 public enum RefreshGate {

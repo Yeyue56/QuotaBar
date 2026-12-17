@@ -7,6 +7,7 @@ struct MeterHoverRoot: View {
     var meter: Meter
     var cursor: UsageDisplay
     var antigravity: AntigravityDisplay
+    var gpt: GPTDisplay
     var now: Date
 
     var body: some View {
@@ -15,6 +16,8 @@ struct MeterHoverRoot: View {
             UsagePanelView(meter: meter, display: cursor, now: now)
         case .geminiModels, .claudeGPTModels:
             AntigravityMeterView(meter: meter, display: antigravity, now: now)
+        case .gpt:
+            GPTMeterView(display: gpt, now: now)
         }
     }
 }
@@ -261,6 +264,8 @@ struct ConsoleView: View {
             case .unavailable:
                 return (.stale, "暂时不可用")
             }
+        case .gpt:
+            return GPTConsoleStatus.text(display: model.gpt, now: now)
         }
     }
 
@@ -298,6 +303,7 @@ struct ConsoleView: View {
                 )) {
                     Text("Cursor").tag(VendorID.cursor)
                     Text("Antigravity").tag(VendorID.antigravity)
+                    Text("GPT").tag(VendorID.gpt)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -314,6 +320,13 @@ struct ConsoleView: View {
                         cursorBody
                     case .antigravity:
                         antigravityBody
+                    case .gpt:
+                        GPTConsoleSection(
+                            display: model.gpt,
+                            isRefreshing: model.isRefreshing,
+                            now: now,
+                            refresh: { model.manualRefresh() }
+                        )
                     }
 
                     Text("提示：悬停菜单栏各项可快速预览对应模型池明细")

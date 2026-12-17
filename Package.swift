@@ -9,7 +9,10 @@ let package = Package(
         .executable(name: "QuotaBarApp", targets: ["QuotaBarApp"]),
     ],
     targets: [
-        .target(name: "QuotaBarCore"),
+        .target(
+            name: "QuotaBarCore",
+            linkerSettings: [.linkedLibrary("sqlite3")]
+        ),
         .executableTarget(
             name: "QuotaBarApp",
             dependencies: ["QuotaBarCore"]
