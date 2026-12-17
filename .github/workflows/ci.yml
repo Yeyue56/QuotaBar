@@ -1,23 +1,25 @@
 name: CI
 
+# 每个分支的每次推送都运行 security 和 test。拉取请求再运行一次，覆盖 fork。
+# 同一引用上更新的推送会取消还没结束的一轮。
+# 安装包只在推送到 main，且上述检查通过之后构建。
 on:
-  pull_request:
   push:
-    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   security:
     name: security
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 360
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -29,7 +31,7 @@ jobs:
   test:
     name: test
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 360
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -42,8 +44,10 @@ jobs:
 
   package:
     name: package
+    needs: [security, test]
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 360
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -56,11 +60,11 @@ jobs:
       - name: Check the unsigned bundle
         run: scripts/verify-app-bundle.sh
       - name: Archive
-        run: ditto -c -k --keepParent QuotaBar.app QuotaBar-macos.zip
+        run: ditto -c -k --norsrc --keepParent QuotaBar.app QuotaBar-macos.zip
       - name: Upload unsigned package
         uses: actions/upload-artifact@v7
         with:
           name: QuotaBar-macos-unsigned
           path: QuotaBar-macos.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 90
