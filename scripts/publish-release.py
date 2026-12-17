@@ -26,6 +26,7 @@ from release_assets import (
     version_from_tag,
     version_key,
 )
+from release_bundle import normalize_app, self_test as bundle_self_test
 from release_gate import fetch_tag_commit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -82,8 +83,18 @@ def delete_draft(tag: str, repo: str) -> None:
 
 
 def publish(app: Path, tag: str, repo: str) -> None:
+    app = normalize_app(app)
     version = version_from_tag(tag)
-    subprocess.run([str(ROOT / "scripts" / "verify-app-bundle.sh"), str(app)], check=True)
+    verified = subprocess.run(
+        [str(ROOT / "scripts" / "verify-app-bundle.sh"), str(app)],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if verified.returncode != 0:
+        sys.stderr.write(verified.stdout)
+        sys.stderr.write(verified.stderr)
+        raise SystemExit("bundle verification failed")
     short = plist_value(app, "CFBundleShortVersionString")
     if short != version:
         raise SystemExit(f"tag {tag} does not match CFBundleShortVersionString {short}")
@@ -156,6 +167,7 @@ def publish(app: Path, tag: str, repo: str) -> None:
 def main() -> int:
     if "--self-test" in sys.argv:
         self_test()
+        bundle_self_test()
         print("publish-release self-test passed")
         return 0
     app = tag = repo = ""
