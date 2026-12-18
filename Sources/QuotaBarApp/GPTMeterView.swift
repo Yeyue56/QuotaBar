@@ -13,7 +13,7 @@ struct GPTMeterView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let info = GPTPanelMessage.info(for: display) {
-                EmptyStateCard(
+                HoverEmptyCard(
                     symbol: info.symbol,
                     title: info.title,
                     message: info.message,
@@ -24,18 +24,19 @@ struct GPTMeterView: View {
                     VStack(alignment: .leading, spacing: 6) {
                         PoolHeaderBar(
                             code: window.code,
-                            title: window.title,
+                            title: L10n.windowTitle(code: window.code, fallback: window.title),
                             tint: QuotaTheme.usedColor(percent: window.usedPercent),
-                            trailingText: snapshot.providerName
+                            trailingText: L10n.providerName(snapshot.providerName)
                         )
                         GPTWindowRows(window: window)
                         if let reset = window.resetAt {
-                            Text(ResetCountdown.text(now: now, resetAt: reset) + "后重置")
+                            Text(L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: reset)))
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                         }
                     }
                 }
+                PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.stale)
             }
         }
         .padding(14)

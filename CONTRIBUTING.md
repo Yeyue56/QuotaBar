@@ -41,11 +41,11 @@ scripts/package-app.sh
 
 不要提交 access token、refresh token、OAuth client secret、CSRF 令牌、钥匙串导出、`state.vscdb` 或 `~/.gemini` 下的对话数据库。测试只使用明显的假值。
 
-行为、命令或配置有变化时，同时更新 `README.md` 和 `README.en.md`。
+行为、命令或配置有变化时，同时更新 `README.md` 和 `README.en.md`。新增或移动源文件时，更新 [docs/conventions.md](docs/conventions.md) 的目录说明。
 
 ## 文件职责
 
-一个文件承担一类职责。新增代码遵守：
+完整约定见 [docs/conventions.md](docs/conventions.md)。一个文件承担一类职责。新增代码遵守：
 
 - 视图文件不超过 180 行
 - 逻辑、服务和工具文件不超过 220 行
@@ -57,16 +57,16 @@ scripts/package-app.sh
 | 文件 | 行数 | 职责 |
 | --- | ---: | --- |
 | `Sources/QuotaBarCore/AntigravityUsageClient.swift` | 612 | Antigravity 配额请求、OAuth 发现与响应解析 |
-| `Sources/QuotaBarApp/UsagePanelView.swift` | 522 | 菜单栏悬浮窗 |
-| `Sources/QuotaBarApp/ConsoleWindow.swift` | 503 | 控制台与 Antigravity 悬浮内容 |
+| `Sources/QuotaBarApp/UsagePanelView.swift` | 523 | 菜单栏悬浮窗 |
+| `Sources/QuotaBarApp/ConsoleWindow.swift` | 511 | 控制台与 Antigravity 悬浮内容 |
 | `Sources/QuotaBarCore/AntigravityQuota.swift` | 444 | 配额归类与面板文案 |
 | `Sources/QuotaBarCore/PeriodUsageClient.swift` | 419 | Cursor 用量请求 |
 | `Sources/QuotaBarCore/AntigravityLocalUsage.swift` | 351 | 本地对话记录统计 |
 | `Sources/QuotaBarCore/AntigravitySession.swift` | 325 | Antigravity 登录读取 |
-| `Sources/QuotaBarApp/QuotaTheme.swift` | 312 | 颜色、卡片和摘要组件 |
-| `Sources/QuotaBarApp/MenuBarController.swift` | 307 | 菜单栏状态项 |
+| `Sources/QuotaBarApp/QuotaTheme.swift` | 313 | 颜色、卡片和摘要组件 |
+| `Sources/QuotaBarApp/MenuBarController.swift` | 299 | 菜单栏状态项 |
 | `Sources/QuotaBarCore/MenuBarLabel.swift` | 287 | 百分比、Tokens 与倒计时文案 |
-| `Sources/QuotaBarApp/AppModel.swift` | 262 | 刷新调度 |
+| `Sources/QuotaBarApp/AppModel.swift` | 271 | 刷新调度 |
 
 应用入口在 `Sources/QuotaBarApp/QuotaBarMain.swift`。不要把这个文件改名为 `main.swift`：Swift 6.3 会把该文件名当成顶层代码，编译器因此拒绝 `@main`。
 
@@ -92,9 +92,9 @@ scripts/package-app.sh
 
 A Release is published only from a commit that is already on `main`. The Release workflow is not a required pull request check. Set `CFBundleShortVersionString` to `X.Y.Z`, increase `CFBundleVersion`, merge to `main`, then tag that commit and push the tag, for example `git tag v0.2.1 && git push origin v0.2.1`. The tag is `v` plus the three-part version, with no prerelease suffix. A read-only job first requires the tag to be in `main`'s history, then runs the credential scan, tests, and packaging. Write permission is limited to the following publish job, which uploads the zip and its SHA-256. It fails without replacing a published release when the tag is not in `main`'s history, the version does not match the tag, the bundle has a Developer ID signature, the zip contains an unexpected path, or the uploaded checksum does not match. A version older than the current Latest does not become the default download. A failed check deletes the draft and keeps the tag. Run the Release workflow manually with the same tag to retry. A published version is not replaced.
 
-Do not commit access tokens, refresh tokens, OAuth client secrets, CSRF tokens, keychain exports, `state.vscdb`, or conversation databases under `~/.gemini`. Tests use obvious placeholders. Update both `README.md` and `README.en.md` when behavior, commands, or configuration change.
+Do not commit access tokens, refresh tokens, OAuth client secrets, CSRF tokens, keychain exports, `state.vscdb`, or conversation databases under `~/.gemini`. Tests use obvious placeholders. Update both `README.md` and `README.en.md` when behavior, commands, or configuration change. When a source file is added or moved, update the directory section in [docs/conventions.md](docs/conventions.md).
 
-Keep one responsibility in each file. New view files stay within 180 lines. New logic and service files stay within 220 lines. Tests are exempt. When a file is already over its limit, put the new code in a new file and leave a call site in the old one. The table above lists the files that are already over the limit.
+The full rules are in [docs/conventions.md](docs/conventions.md). Keep one responsibility in each file. New view files stay within 180 lines. New logic and service files stay within 220 lines. Tests are exempt. When a file is already over its limit, put the new code in a new file and leave a call site in the old one. The table above lists the files that are already over the limit.
 
 Screenshots under `docs/screenshots/` show the menu bar, the console, and the hover panels. Remove account identifiers from any replacement image.
 

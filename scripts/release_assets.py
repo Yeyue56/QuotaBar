@@ -47,6 +47,15 @@ def release_notes(version: str, arch: str, digest: str, zip_name: str) -> str:
     machine = "Apple 芯片" if arch == "arm64" else "Intel"
     machine_en = "Apple silicon" if arch == "arm64" else "Intel"
     return (
+        "维护者目前没有开通 GPT 与 Claude 的套餐，这两处适配还没有用真实订阅验证。"
+        "欢迎持有这两项订阅的开发者参与修改，把对应功能补完整。"
+        "GPT 包括 Codex 官方用量和 CC Switch 里的 Codex 供应商。"
+        "Claude 在 Antigravity 的 Claude 与 GPT。\n\n"
+        "The maintainer does not currently have a GPT or Claude subscription, "
+        "so those two adaptations have not been checked against a live plan. "
+        "Developers who have either subscription are welcome to help make that behavior more complete. "
+        "GPT covers official Codex usage and a Codex provider in CC Switch. "
+        "Claude is Claude & GPT in Antigravity.\n\n"
         f"macOS 14 及以上，{machine}（{arch}）。\n\n"
         f"下载 `{zip_name}` 后解压得到 `QuotaBar.app`。"
         "这个包由 GitHub Actions 在标签对应的提交上构建，"
@@ -91,7 +100,15 @@ def self_test() -> None:
         raise SystemExit(f"accepted bad tag {bad!r}")
     name = asset_basename("0.2.1", "arm64")
     notes = release_notes("0.2.1", "arm64", "abc123", name)
-    for required in ("没有 Developer ID 签名", "没有 Apple 公证", "abc123", name, "not notarized"):
+    for required in (
+        "还没有用真实订阅验证",
+        "have not been checked against a live plan",
+        "没有 Developer ID 签名",
+        "没有 Apple 公证",
+        "abc123",
+        name,
+        "not notarized",
+    ):
         if required not in notes:
             raise SystemExit(f"notes missing {required}")
     for banned in ("GITHUB_TOKEN", "GOCSPX-", "ghp_", "BEGIN PRIVATE"):

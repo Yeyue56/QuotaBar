@@ -12,15 +12,9 @@ final class MenuBarController: NSObject {
         backing: .buffered,
         defer: false
     )
-    private let hosting = NSHostingView(rootView: MeterHoverRoot(
-        meter: .cursorModels,
-        cursor: .signedOut,
-        antigravity: .signedOut,
-        gpt: .signedOut,
-        now: Date()
-    ))
+    private let clock = HoverClock()
+    private let hosting: NSHostingView<MeterHoverRoot>
     private let console = ConsoleController()
-    private var launcher: NSStatusItem?
     private var shownVendor: VendorID?
     private var outsideMonitor: Any?
     private var tickWork: DispatchWorkItem?
@@ -28,6 +22,13 @@ final class MenuBarController: NSObject {
 
     init(model: AppModel) {
         self.model = model
+        self.hosting = NSHostingView(rootView: MeterHoverRoot(
+            meter: .cursorModels,
+            cursor: .signedOut,
+            antigravity: .signedOut,
+            gpt: .signedOut,
+            clock: clock
+        ))
         super.init()
         configurePanel()
         rebuild(vendor: model.vendor)
@@ -35,11 +36,8 @@ final class MenuBarController: NSObject {
         sync()
     }
 
-    /// 图标最后创建，所以出现在用量项左侧。切换厂商时整组重建，避免新状态项跑到图标左边。
+    /// 切换厂商时整组重建。后创建的状态项靠左，阅读顺序保持从左到右。
     private func rebuild(vendor: VendorID) {
-        if let launcher {
-            NSStatusBar.system.removeStatusItem(launcher)
-        }
         for entry in entries.values {
             NSStatusBar.system.removeStatusItem(entry.item)
         }
@@ -47,22 +45,13 @@ final class MenuBarController: NSObject {
         for meter in MeterOrder.creationOrder(for: vendor) {
             entries[meter] = makeEntry(meter)
         }
-        let item = NSStatusBar.system.statusItem(withLength: 28)
-        if let button = item.button {
-            if let image = NSApp.applicationIconImage?.copy() as? NSImage {
-                image.size = NSSize(width: 18, height: 18)
-                button.image = image
-            }
-            button.imagePosition = .imageOnly
-            button.setAccessibilityLabel("QuotaBar")
-            button.target = self
-            button.action = #selector(openConsole)
-        }
-        launcher = item
         shownVendor = vendor
     }
 
     @objc private func openConsole() {
+        if let visibleMeter {
+            model.send(visibleMeter, .clickOutside)
+        }
         console.show(model: model)
     }
 
@@ -139,8 +128,10 @@ final class MenuBarController: NSObject {
                 cursor: model.display,
                 antigravity: model.antigravity,
                 gpt: model.gpt,
-                now: Date()
+                clock: clock,
+                openConsole: { [weak self] in self?.openConsole() }
             )
+            clock.start()
             position(panel, relativeTo: button)
             if !panel.isVisible {
                 panel.orderFrontRegardless()
@@ -152,6 +143,7 @@ final class MenuBarController: NSObject {
             }
             scheduleTick(for: shown)
         } else if panel.isVisible {
+            clock.stop()
             panel.orderOut(nil)
             NameTooltipController.shared.hide()
             removeOutsideMonitor()

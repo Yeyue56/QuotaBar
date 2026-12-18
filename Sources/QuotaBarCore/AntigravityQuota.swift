@@ -417,23 +417,23 @@ public enum AntigravityPanelCopy {
         }
         switch (percent, amount?.nilIfEmpty) {
         case let (percent?, amount?):
-            return "剩余 \(percent) \(amount)"
+            return L10n.format(.remainingPair, percent, amount)
         case let (percent?, nil):
-            return "剩余 \(percent)"
+            return L10n.format(.remainingValue, percent)
         case let (nil, amount?):
-            return "剩余 \(amount)"
+            return L10n.format(.remainingValue, amount)
         case (nil, nil):
-            return "剩余 —"
+            return L10n.text(.remainingDash)
         }
     }
 
     public static func resetText(now: Date, resetAt: Date?, remainingFraction: Double? = nil) -> String {
         if resetAt == nil, let remainingFraction, remainingFraction >= 0.9999 {
-            return "未开始计时"
+            return L10n.text(.notStarted)
         }
         let countdown = ResetCountdown.text(now: now, resetAt: resetAt)
         guard resetAt != nil else { return countdown }
-        return countdown + "后重置"
+        return L10n.format(.afterReset, countdown)
     }
 }
 

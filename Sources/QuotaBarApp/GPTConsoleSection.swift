@@ -19,7 +19,7 @@ struct GPTConsoleSection: View {
                 title: info.title,
                 message: info.message,
                 tint: info.tint,
-                actionTitle: "重新检测",
+                actionTitle: L10n.text(.recheck),
                 isBusy: isRefreshing,
                 action: refresh
             )
@@ -31,20 +31,20 @@ struct GPTConsoleSection: View {
     @ViewBuilder
     private func ready(_ snapshot: GPTSnapshot) -> some View {
         HStack(spacing: 8) {
-            SummaryMetricTile(label: "供应商", value: snapshot.providerName)
-            SummaryMetricTile(label: "Credits", value: snapshot.creditsText ?? "—")
+            SummaryMetricTile(label: L10n.text(.provider), value: L10n.providerName(snapshot.providerName))
+            SummaryMetricTile(label: L10n.text(.credits), value: snapshot.creditsText ?? "—")
             SummaryMetricTile(
-                label: "状态",
-                value: snapshot.stale ? "数据已过期" : "已更新"
+                label: L10n.text(.status),
+                value: snapshot.stale ? L10n.text(.stale) : L10n.text(.updated)
             )
         }
         ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { _, window in
             QuotaCard {
                 PoolHeaderBar(
                     code: window.code,
-                    title: window.title,
+                    title: L10n.windowTitle(code: window.code, fallback: window.title),
                     tint: QuotaTheme.usedColor(percent: window.usedPercent),
-                    trailingText: window.resetAt.map { ResetCountdown.text(now: now, resetAt: $0) + "后重置" }
+                    trailingText: window.resetAt.map { L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: $0)) }
                 )
                 GPTWindowRows(window: window)
             }
@@ -64,9 +64,9 @@ struct GPTWindowRows: View {
                 )
             }
             HStack {
-                Text("已用 \(window.usedText ?? "—")")
+                Text(L10n.format(.usedValue, window.usedText ?? "—"))
                 Spacer()
-                Text("剩余 \(window.remainingText ?? "—")")
+                Text(L10n.format(.remainingValue, window.remainingText ?? "—"))
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
@@ -79,17 +79,18 @@ enum GPTConsoleStatus {
         switch display {
         case .ready(let snapshot):
             let sync = QuotaTheme.syncTimeText(fetchedAt: snapshot.fetchedAt, now: now)
+            let name = L10n.providerName(snapshot.providerName)
             if snapshot.notice != nil {
-                return (.stale, snapshot.providerName)
+                return (.stale, name)
             }
             if snapshot.stale {
-                return (.stale, "数据已过期 · \(sync)")
+                return (.stale, L10n.format(.staleWithTime, sync))
             }
-            return (.online, "\(snapshot.providerName) · \(sync)")
+            return (.online, L10n.format(.joined, name, sync))
         case .signedOut, .loginExpired:
-            return (.offline, "未登录")
+            return (.offline, L10n.text(.signedOut))
         case .unavailable:
-            return (.stale, "暂时不可用")
+            return (.stale, L10n.text(.temporarilyUnavailable))
         }
     }
 }
@@ -98,13 +99,13 @@ enum GPTPanelMessage {
     static func info(for display: GPTDisplay) -> PanelMessageInfo? {
         switch display {
         case .signedOut:
-            return card("person.crop.circle.badge.questionmark", "未检测到 GPT 登录", display, .secondary)
+            return card("person.crop.circle.badge.questionmark", L10n.text(.gptSignedOutTitle), display, .secondary)
         case .loginExpired:
-            return card("key.slash", "登录或密钥已失效", display, Color(red: 0.95, green: 0.35, blue: 0.35))
+            return card("key.slash", L10n.text(.gptRejectedTitle), display, Color(red: 0.95, green: 0.35, blue: 0.35))
         case .unavailable:
-            return card("wifi.exclamationmark", "用量暂时无法更新", display, Color(red: 0.96, green: 0.64, blue: 0.16))
+            return card("wifi.exclamationmark", L10n.text(.usageUnavailableTitle), display, Color(red: 0.96, green: 0.64, blue: 0.16))
         case .ready(let snapshot) where snapshot.notice != nil:
-            return card("questionmark.circle", "还不能显示余量", display, Color(red: 0.96, green: 0.64, blue: 0.16))
+            return card("questionmark.circle", L10n.text(.gptCannotShowTitle), display, Color(red: 0.96, green: 0.64, blue: 0.16))
         case .ready:
             return nil
         }

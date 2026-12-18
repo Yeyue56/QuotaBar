@@ -116,7 +116,7 @@ public enum MenuBarLabel {
             return StatusItemLabel(
                 abbreviation: abbreviation,
                 percentText: "—",
-                accessibilityText: "\(name) 无数据"
+                accessibilityText: L10n.format(.noData, name)
             )
         }
         let text = PercentText.format(percent)
@@ -175,9 +175,9 @@ public enum PlanExpiry {
     public static func text(now: Date, periodEnd: Date?) -> String? {
         guard let periodEnd else { return nil }
         if periodEnd.timeIntervalSince(now) <= 0 {
-            return "套餐已过期"
+            return L10n.text(.planExpired)
         }
-        return ResetCountdown.text(now: now, resetAt: periodEnd) + "后过期"
+        return L10n.format(.afterExpiry, ResetCountdown.text(now: now, resetAt: periodEnd))
     }
 }
 
@@ -191,12 +191,12 @@ public enum PoolPanelCopy {
         if let today = pool.todayTokens, let period = pool.periodTokens {
             if period > 0 {
                 let percent = Double(today) / Double(period) * 100
-                todayShare = "今日 \(PercentText.format(percent))"
+                todayShare = L10n.format(.todayShare, PercentText.format(percent))
             } else {
-                todayShare = "今日 \(PercentText.format(0))"
+                todayShare = L10n.format(.todayShare, PercentText.format(0))
             }
         } else {
-            todayShare = "今日 —"
+            todayShare = L10n.text(.todayMissing)
         }
         let rows = modelRows(models: pool.models, periodTokens: pool.periodTokens)
         return PoolPanelModel(
@@ -206,7 +206,7 @@ public enum PoolPanelCopy {
             todayTokensText: todayText,
             rows: rows,
             expiryText: PlanExpiry.text(now: now, periodEnd: periodEnd),
-            staleText: isStale ? "数据已过期" : nil
+            staleText: isStale ? L10n.text(.stale) : nil
         )
     }
 
@@ -234,15 +234,15 @@ public enum PoolPanelCopy {
 public enum ResetCountdown {
     /// 不足 1 天时向上取整为小时和分钟；达到 1 天时显示天和小时，天数可以为 1 以上，小时是余数。
     public static func text(now: Date, resetAt: Date?) -> String {
-        guard let resetAt else { return "重置时间未知" }
+        guard let resetAt else { return L10n.text(.resetUnknown) }
         let remaining = resetAt.timeIntervalSince(now)
-        if remaining <= 0 { return "0小时0分钟" }
+        if remaining <= 0 { return L10n.text(.zeroDuration) }
         let minutesTotal = Int((remaining / 60).rounded(.up))
         if minutesTotal < 24 * 60 {
-            return "\(minutesTotal / 60)小时\(minutesTotal % 60)分钟"
+            return L10n.format(.hoursMinutes, minutesTotal / 60, minutesTotal % 60)
         }
         let hoursTotal = max(Int(remaining / 3600), minutesTotal / 60)
-        return "\(hoursTotal / 24)天\(hoursTotal % 24)小时"
+        return L10n.format(.daysHours, hoursTotal / 24, hoursTotal % 24)
     }
 }
 
@@ -266,15 +266,15 @@ public enum GrokPanelCopy {
             return GrokPanelModel(
                 percentText: "—",
                 resetText: nil,
-                allowanceText: "当前账号没有单独的 Grok Bot 额度",
-                staleText: isStale ? "数据已过期" : nil
+                allowanceText: L10n.text(.noGrokAllowance),
+                staleText: isStale ? L10n.text(.stale) : nil
             )
         }
         return GrokPanelModel(
             percentText: usage.percent.map(PercentText.format) ?? "—",
             resetText: resetLine(now: now, resetAt: usage.resetAt),
             allowanceText: nil,
-            staleText: isStale ? "数据已过期" : nil
+            staleText: isStale ? L10n.text(.stale) : nil
         )
     }
 
@@ -282,6 +282,6 @@ public enum GrokPanelCopy {
     private static func resetLine(now: Date, resetAt: Date?) -> String {
         let countdown = ResetCountdown.text(now: now, resetAt: resetAt)
         guard resetAt != nil else { return countdown }
-        return countdown + "后重置"
+        return L10n.format(.afterReset, countdown)
     }
 }

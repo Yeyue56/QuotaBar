@@ -10,7 +10,7 @@ struct UsagePanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let info = CursorPanelMessage.info(for: display) {
-                EmptyStateCard(
+                HoverEmptyCard(
                     symbol: info.symbol,
                     title: info.title,
                     message: info.message,
@@ -108,29 +108,29 @@ enum CursorPanelMessage {
         case .signedOut:
             return PanelMessageInfo(
                 symbol: "person.crop.circle.badge.questionmark",
-                title: "未检测到 Cursor 登录",
-                message: "未检测到本机 Cursor 登录。请先打开并登录 Cursor，再点击刷新。",
+                title: L10n.text(.cursorSignedOutTitle),
+                message: L10n.text(.cursorSignedOutMessage),
                 tint: .secondary
             )
         case .loginExpired:
             return PanelMessageInfo(
                 symbol: "key.slash",
-                title: "Cursor 登录已失效",
-                message: "本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。",
+                title: L10n.text(.cursorExpiredTitle),
+                message: L10n.text(.cursorExpiredMessage),
                 tint: Color(red: 0.95, green: 0.35, blue: 0.35)
             )
         case .encryptedLogin:
             return PanelMessageInfo(
                 symbol: "lock.shield",
-                title: "需要钥匙串授权",
-                message: "本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。",
+                title: L10n.text(.keychainTitle),
+                message: L10n.text(.cursorKeychainMessage),
                 tint: Color(red: 0.96, green: 0.64, blue: 0.16)
             )
         case .unavailable:
             return PanelMessageInfo(
                 symbol: "wifi.exclamationmark",
-                title: "用量暂时无法更新",
-                message: "暂时无法连接用量接口，请稍后重试或点击手动刷新。",
+                title: L10n.text(.usageUnavailableTitle),
+                message: L10n.text(.usageUnavailableMessage),
                 tint: Color(red: 0.96, green: 0.64, blue: 0.16)
             )
         case .ready:
@@ -145,12 +145,13 @@ struct PopoverFooter: View {
     var stale: Bool
 
     var body: some View {
-        HStack {
+        HStack(alignment: .center, spacing: 8) {
             ConnectionPill(
                 tone: stale ? .stale : .online,
-                text: stale ? "数据已过期 · \(QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now))" : QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now)
+                text: stale ? L10n.format(.staleWithTime, QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now)) : QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now)
             )
-            Spacer()
+            Spacer(minLength: 8)
+            HoverConsoleButton()
         }
         .padding(.top, 2)
     }
@@ -177,7 +178,7 @@ struct CursorPoolContentView: View {
                     Text(model.percentText)
                         .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(QuotaTheme.usedColor(percent: percent))
-                    Text("本期已用额度")
+                    Text(L10n.text(.periodUsed))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -185,7 +186,7 @@ struct CursorPoolContentView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(model.periodTokensText)
                         .font(.title3.weight(.semibold).monospacedDigit())
-                    Text("本期 Tokens")
+                    Text(L10n.text(.periodTokensShort))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -204,7 +205,7 @@ struct CursorPoolContentView: View {
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Spacer()
-                Text("今日 \(model.todayTokensText)")
+                Text(L10n.format(.todayAmount, model.todayTokensText))
                     .font(.callout.weight(.medium).monospacedDigit())
             }
             .padding(.horizontal, 9)
@@ -217,11 +218,11 @@ struct CursorPoolContentView: View {
             if !model.rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("模型用量分布")
+                        Text(L10n.text(.modelDistribution))
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(model.rows.count) 个模型")
+                        Text(L10n.format(.modelCount, model.rows.count))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
@@ -249,7 +250,7 @@ struct CursorPoolContentView: View {
                     }
                 }
             } else {
-                Text("本周期暂无模型消耗")
+                Text(L10n.text(.noModelUsage))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
@@ -277,7 +278,7 @@ struct GrokBotContentView: View {
                     Text(model.percentText)
                         .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(QuotaTheme.usedColor(percent: percent))
-                    Text("已用额度")
+                    Text(L10n.text(.usedQuota))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

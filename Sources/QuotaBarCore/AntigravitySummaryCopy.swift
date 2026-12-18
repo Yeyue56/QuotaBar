@@ -17,11 +17,13 @@ public enum AntigravitySummaryCopy {
             if abs(gemini.timeIntervalSince(other)) < 3600 {
                 return resetLine(now: now, resetAt: min(gemini, other))
             }
-            return "GM \(ResetCountdown.text(now: now, resetAt: gemini)) · CGM \(ResetCountdown.text(now: now, resetAt: other))"
+            let geminiText = ResetCountdown.text(now: now, resetAt: gemini)
+            let otherText = ResetCountdown.text(now: now, resetAt: other)
+            return "GM \(geminiText) · CGM \(otherText)"
         }
     }
 
     private static func resetLine(now: Date, resetAt: Date) -> String {
-        ResetCountdown.text(now: now, resetAt: resetAt) + "后重置"
+        L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: resetAt))
     }
 }
