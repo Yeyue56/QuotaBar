@@ -2,23 +2,29 @@
 
 [English](README.en.md)
 
-macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。控制台顶部切换 Cursor、Antigravity 与 GPT，并提供“刷新登录”按钮用于立即重新检测当前模式的本机登录状态与用量；菜单栏上的用量项跟随当前厂商。默认是 Cursor。每一项上行是简拼，下行是用量百分比。百分比绝对值达到 10 时保留 1 位小数，不足 10 时保留 2 位小数。
+macOS 菜单栏应用。菜单栏只显示当前厂商的用量项。悬停某一项打开预览。有更新状态时，设置图标在该行右侧；没有更新状态时，设置图标在卡片右上角。点按它打开控制台。控制台顶部切换 Cursor、Antigravity 与 GPT，并提供语言按钮和“刷新登录”按钮。语言按钮与“刷新登录”同一行，点开后在按钮下方选择简体中文、繁體中文、English 或 日本語，选择会记住；没有保存过选择时，跟随系统语言，繁体地区使用繁体中文，其他中文使用简体中文，日文和英文使用对应语言，其余情况使用简体中文。“刷新登录”立即重新检测当前模式的本机登录状态与用量。菜单栏上的用量项跟随当前厂商。默认是 Cursor。菜单栏简拼、产品名和用量数字不随语言改变。下文引用的界面句子是简体中文。每一项上行是简拼，下行是用量百分比。百分比绝对值达到 10 时保留 1 位小数，不足 10 时保留 2 位小数。
+
+## GPT 与 Claude
+
+维护者目前没有开通 GPT 与 Claude 的套餐，这两处适配还没有用真实订阅验证。欢迎持有这两项订阅的开发者参与修改，把对应功能补完整。
+
+GPT 在控制台的 GPT 一项，包括 Codex 官方用量和 CC Switch 里的 Codex 供应商。Claude 在 Antigravity 的 Claude 与 GPT。参与方式见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 下载
 
 安装包在 [Releases](https://github.com/Yeyue56/QuotaBar/releases)，不需要克隆仓库。推送与 `Support/Info.plist` 中 `CFBundleShortVersionString` 一致的标签 `vX.Y.Z` 后，发布流程在该提交上构建应用，并上传 `QuotaBar-X.Y.Z-<架构>.zip` 和同名的 `.sha256` 文件。这个提交必须已经在 `main` 上。
 
-当前源码版本是 0.2.1。可以直接下载的是 [v0.2.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.2.1)，附件名为 `QuotaBar-0.2.1-arm64.zip`。
+当前源码版本是 0.3.0。可以直接下载的是 [v0.3.0](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.3.0)，附件名为 `QuotaBar-0.3.0-arm64.zip`。
 
-下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。发布的包没有 Developer ID 签名，也没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择“打开”。macOS 26 及更新版本要在“系统设置 → 菜单栏”中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。查看 GPT 用量前，本机需已登录 Codex，或在 CC Switch 里启用一个 Codex 供应商。已发布的 0.2.1 安装包还不包含 GPT。
+下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。发布的包没有 Developer ID 签名，也没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择“打开”。macOS 26 及更新版本要在“系统设置 → 菜单栏”中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。查看 GPT 用量前，本机需已登录 Codex，或在 CC Switch 里启用一个 Codex 供应商。
 
 ## 界面
 
-选择 Cursor 时，图标右侧从左到右是 CM、OM、GB。菜单栏下行是本期已用百分比。
+选择 Cursor 时，从左到右是 CM、OM、GB。菜单栏下行是本期已用百分比。
 
 ![菜单栏中的 CM、OM、GB](docs/screenshots/menu-bar.png)
 
-控制台顶部是同步时间和“刷新登录”，下面用分段控件切换 Cursor 与 Antigravity。Cursor 模式先排三项：本期总 Tokens、今日总 Tokens、套餐周期。套餐周期达到一天时为天和小时，不足一天时为小时和分钟，后面加上“后过期”。已经到期时显示“套餐已过期”。没有周期结束时间时这一项为“—”。
+控制台顶部是同步时间、语言按钮和“刷新登录”，下面用分段控件切换 Cursor、Antigravity 与 GPT。Cursor 模式先排三项：本期总 Tokens、今日总 Tokens、套餐周期。套餐周期达到一天时为天和小时，不足一天时为小时和分钟，后面加上“后过期”。已经到期时显示“套餐已过期”。没有周期结束时间时这一项为“—”。
 
 ![Cursor 控制台](docs/screenshots/cursor-console.png)
 
@@ -38,7 +44,7 @@ macOS 菜单栏应用。最左侧是 QuotaBar 图标，单击打开控制台。�
 
 ![Grok Bot 悬浮窗](docs/screenshots/grok-bot.png)
 
-选择 Antigravity 时，图标右侧是 GM、CGM。菜单栏下行是 5 小时窗口的已用百分比。
+选择 Antigravity 时，从左到右是 GM、CGM。菜单栏下行是 5 小时窗口的已用百分比。
 
 ![菜单栏中的 GM、CGM](docs/screenshots/menu-bar-antigravity.png)
 
@@ -54,7 +60,7 @@ GM 与 CGM 卡片先显示 5 小时已用百分比和本周 Tokens，然后是 5
 
 ![Claude 与 GPT 悬浮窗](docs/screenshots/antigravity-cgm.png)
 
-选择 GPT 时，图标右侧只有一项。窗口有已用比例时，上行是 `5H` 或 `WK`，下行是已用百分比；只有余额时下行显示余额。CC Switch 的当前 Codex 供应商没有打开用量查询时，菜单栏显示“—”，控制台说明打开“配置用量查询”后才会显示余量和用量。换成另一张供应商后，菜单栏和控制台都改显示新供应商。
+选择 GPT 时，菜单栏只有一项。窗口有已用比例时，上行是 `5H` 或 `WK`，下行是已用百分比；只有余额时下行显示余额，第三方余额固定保留两位小数。CC Switch 的当前 Codex 供应商没有打开用量查询时，菜单栏显示“—”，控制台说明打开“配置用量查询”后才会显示余量和用量。换成另一张供应商后，菜单栏和控制台都改显示新供应商。
 
 ## 环境
 
@@ -77,7 +83,7 @@ open QuotaBar.app
 
 `scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip。
 
-每个分支的每次推送，以及每个拉取请求，都会运行凭据扫描和 `swift test`。这些检查没有钥匙串或真实登录。安装包只在合并进 `main` 并且这两项通过之后构建，没有 Developer ID 签名，作为 Actions 工件保留 90 天，不会出现在 Releases。单次作业最长 6 小时，这是 GitHub 托管运行器的上限。正式安装包由标签 `vX.Y.Z` 触发的发布流程上传。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全边界见 [SECURITY.md](SECURITY.md)。
+每个分支的每次推送，以及每个拉取请求，都会运行凭据扫描和 `swift test`。这些检查没有钥匙串或真实登录。安装包只在合并进 `main` 并且这两项通过之后构建，没有 Developer ID 签名，作为 Actions 工件保留 90 天，不会出现在 Releases。单次作业最长 6 小时，这是 GitHub 托管运行器的上限。正式安装包由标签 `vX.Y.Z` 触发的发布流程上传。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，模块划分见 [docs/conventions.md](docs/conventions.md)，安全边界见 [SECURITY.md](SECURITY.md)。
 
 ## 数据来源
 
@@ -106,11 +112,11 @@ GPT 每次刷新都只读打开 `~/.cc-switch/cc-switch.db`，读取 `app_type` 
 
 ## 状态栏与悬浮窗
 
-Cursor 的用量项按 GB、OM、CM 的顺序创建，图标最后创建，视觉顺序从左到右为图标、CM、OM、GB。Antigravity 按 CGM、GM、图标创建，视觉顺序为图标、GM、CGM。GPT 只有一项，视觉顺序为图标、GPT；有已用比例时上行改为 `5H` 或 `WK`，只有余额时下行显示余额。版式见上文界面一节。不足一天时重置时间是小时和分钟，达到一天时是天和小时。没有重置时间戳时显示“重置时间未知”。CM 和 OM 悬浮窗在标题右侧用同一套计时显示套餐到期时间，已经到期时显示“套餐已过期”。本机没有 Cursor 登录时，悬浮窗显示“未检测到本机 Cursor 登录”。令牌已加密但钥匙串尚未允许读取时，显示“本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。”。保存的 access token 和 refresh token 都被拒绝时，显示“本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。”，不再把上一份用量标成“数据已过期”。已经登录但这次没有拿到用量时，保留上一份数据并标明“数据已过期”；没有上一份数据时显示“用量暂时无法更新”。
+Cursor 的用量项按 GB、OM、CM 的顺序创建，视觉顺序从左到右为 CM、OM、GB。Antigravity 按 CGM、GM 的顺序创建，视觉顺序为 GM、CGM。GPT 只有一项；有已用比例时上行改为 `5H` 或 `WK`，只有余额时下行显示余额，第三方余额固定保留两位小数。版式见上文界面一节。不足一天时重置时间是小时和分钟，达到一天时是天和小时。没有重置时间戳时显示“重置时间未知”。CM 和 OM 悬浮窗在标题右侧用同一套计时显示套餐到期时间，已经到期时显示“套餐已过期”。本机没有 Cursor 登录时，悬浮窗显示“未检测到本机 Cursor 登录”。令牌已加密但钥匙串尚未允许读取时，显示“本机 Cursor 登录已加密。请允许 QuotaBar 读取钥匙串项 “Cursor Safe Storage”，允许后会自动刷新。”。保存的 access token 和 refresh token 都被拒绝时，显示“本机保存的登录仍被服务器拒绝。请完全退出 Cursor，再从账号菜单退出并重新登录。”，不再把上一份用量标成“数据已过期”。已经登录但这次没有拿到用量时，保留上一份数据并标明“数据已过期”；没有上一份数据时显示“用量暂时无法更新”。
 
 ## 刷新
 
-应用启动、系统唤醒时刷新。Cursor 与 Antigravity 每 300 秒刷新。钥匙串尚未允许读取时仍按 300 秒刷新，以免反复弹出系统询问。保存的登录被服务器拒绝时改为每 15 秒重试，Cursor 重新登录写入新令牌后不必退出本应用。面板从隐藏变为显示时，若距离上次成功超过 30 秒，再刷新一次。GPT 在同一供应商下每 60 秒刷新；CC Switch 的当前供应商变了就立刻改读新供应商，不等这个间隔。
+应用启动、系统唤醒时刷新。Cursor、Antigravity 与 GPT 每 15 秒刷新。钥匙串尚未允许读取时仍按 300 秒刷新，以免反复弹出系统询问。保存的登录被服务器拒绝时改为每 15 秒重试，Cursor 重新登录写入新令牌后不必退出本应用。面板从隐藏变为显示时，若距离上次成功超过 15 秒，再刷新一次。悬窗打开后，更新时间和重置倒计时每秒推进。CC Switch 的当前供应商变了就立刻改读新供应商，不等这个间隔。
 
 ## 社区
 

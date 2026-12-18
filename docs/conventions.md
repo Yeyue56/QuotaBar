@@ -1,0 +1,107 @@
+# 工程约定
+
+[English](#english)
+
+QuotaBar 用 Swift 6 编写，运行在 macOS 14 及以上。源码有两个产品目标。依赖只有一个方向：`QuotaBarApp` 依赖 `QuotaBarCore`，测试目标 `QuotaBarCoreTests` 也只依赖 `QuotaBarCore`。
+
+## 目标
+
+`QuotaBarCore` 链接系统库 `sqlite3`。登录读取、用量请求、响应解析、快照、菜单栏文案和界面句子都在这里。该目标不引用 AppKit 或 SwiftUI，也不创建窗口。
+
+`QuotaBarApp` 是可执行文件。它创建菜单栏状态项、悬浮窗和控制台，保存会变化的界面状态，并把 `URLSession` 适配成 Core 使用的发送接口。视图不直接打开数据库，也不自行选择请求主机。
+
+入口文件是 `Sources/QuotaBarApp/QuotaBarMain.swift`。不要把它改名为 `main.swift`。Swift 6.3 会把该文件名当成顶层代码，从而拒绝 `@main`。
+
+## 目录
+
+新增文件使用所在目录已有的 PascalCase 文件名，并归入下面对应的一组。不为单个功能增加第三个目标或平行目录。
+
+### Core
+
+路径是 `Sources/QuotaBarCore/`。
+
+- Cursor 登录与用量：`CursorSessionReader`、`CursorSafeStorage`、`CursorJSON`、`PeriodUsageClient`、`UsageParsers`、`UsageDisplay`、`MenuBarLabel`、`SnapshotStore`、`UsageSnapshot`
+- Antigravity：`AntigravitySession`、`AntigravityUsageClient`、`AntigravityHubClient`、`AntigravityLocalUsage`、`AntigravityQuota`、`AntigravitySummaryCopy`
+- GPT 与 CC Switch：`GPTSessionReader`、`GPTProviderConfig`、`GPTProviderJSON`、`GPTUsageClient`、`GPTQuotaParser`、`GPTModels`、`GPTMenuLabel`
+- 厂商与语言：`VendorSelection`、`HoverSession`、`AppLanguage`、`L10n`，以及 `L10nZhHans`、`L10nZhHant`、`L10nEn`、`L10nJa`
+
+### App
+
+路径是 `Sources/QuotaBarApp/`。
+
+- 启动与刷新：`QuotaBarMain`、`AppModel`、`RefreshLoop`、`GPTRefresh`、`URLSessionHTTP`、`MenuBarController`
+- 悬浮窗与控制台：`UsagePanelView`、`ConsoleWindow`、`QuotaTheme`、`HoverConsoleButton`、`HoverClock`、`GPTMeterView`、`GPTConsoleSection`
+- 语言切换：`LanguagePreference`、`ConsoleLanguageMenu`、`LanguageChoiceList`、`LanguageChoiceRow`、`LanguageMenuController`
+
+测试在 `Tests/QuotaBarCoreTests/`，只覆盖 Core。
+
+## 文件职责
+
+一个文件承担一类职责。
+
+- 视图文件不超过 180 行
+- 逻辑、服务和工具文件不超过 220 行
+- 纯类型定义和测试文件不计入上述上限
+- 已经超过上限的文件和当前行数记在 [CONTRIBUTING.md](../CONTRIBUTING.md) 的「文件职责」。新的界面或请求写入新文件，原文件只保留调用
+- 会被多处使用，或自身带有选中、悬停等独立交互的界面块，单独成文件。只给当前界面使用、没有单独含义的辅助视图留在使用它的文件里
+- 一个视图里直接声明的本地状态不超过 4 个
+- 一次点击、选择或关闭的处理超过 15 行时，抽成同文件中的辅助函数，或抽成独立类型
+- 列表中每一项的界面超过 15 行时，抽成单独的行视图
+
+源文件开头用注释写明模块、职责和边界。
+
+## 语言
+
+界面句子写在 Core 的 `L10n` 和四张语言表里。`scripts/package-app.sh` 只把可执行文件、`Support/Info.plist` 和 `Support/AppIcon.icns` 放进应用包，因此不使用 `.lproj` 或 String Catalog。
+
+没有保存过选择时，系统语言对应到简体中文、繁体中文、英文或日文；其余情况使用简体中文。用户做出选择后，写入 `UserDefaults` 键 `quotabar.language`，值为 `zh-Hans`、`zh-Hant`、`en` 或 `ja`。菜单栏简拼、产品名和用量数字不随语言改变。语言菜单显示各语言的本名。
+
+## 数据
+
+用量快照可以保留百分比、Tokens、重置时间、登录来源、供应商名称和提示。不写入 access token、refresh token、API Key 或用量脚本。允许的读取路径和请求主机见 [SECURITY.md](../SECURITY.md)。
+
+## English
+
+QuotaBar is a Swift 6 menu-bar app for macOS 14 and later. There are two product targets. The dependency direction is one way: `QuotaBarApp` depends on `QuotaBarCore`, and the `QuotaBarCoreTests` target depends only on `QuotaBarCore`.
+
+`QuotaBarCore` links the system `sqlite3` library. Login reading, quota requests, response parsing, snapshots, menu-bar copy, and interface sentences live there. That target does not import AppKit or SwiftUI and does not create windows.
+
+`QuotaBarApp` is the executable. It creates the status items, hover panels, and console, holds changing interface state, and adapts `URLSession` to the sending interface Core expects. Views do not open databases and do not choose the request host themselves.
+
+The entry file is `Sources/QuotaBarApp/QuotaBarMain.swift`. Do not rename it to `main.swift`. Swift 6.3 treats that filename as top-level code and rejects `@main`.
+
+New files use the PascalCase names already used in their directory and join the group below. Do not add a third target or a parallel directory for one feature.
+
+Core files are in `Sources/QuotaBarCore/`.
+
+- Cursor login and usage: `CursorSessionReader`, `CursorSafeStorage`, `CursorJSON`, `PeriodUsageClient`, `UsageParsers`, `UsageDisplay`, `MenuBarLabel`, `SnapshotStore`, `UsageSnapshot`
+- Antigravity: `AntigravitySession`, `AntigravityUsageClient`, `AntigravityHubClient`, `AntigravityLocalUsage`, `AntigravityQuota`, `AntigravitySummaryCopy`
+- GPT and CC Switch: `GPTSessionReader`, `GPTProviderConfig`, `GPTProviderJSON`, `GPTUsageClient`, `GPTQuotaParser`, `GPTModels`, `GPTMenuLabel`
+- Vendor and language: `VendorSelection`, `HoverSession`, `AppLanguage`, `L10n`, plus `L10nZhHans`, `L10nZhHant`, `L10nEn`, and `L10nJa`
+
+App files are in `Sources/QuotaBarApp/`.
+
+- Launch and refresh: `QuotaBarMain`, `AppModel`, `RefreshLoop`, `GPTRefresh`, `URLSessionHTTP`, `MenuBarController`
+- Hover panels and console: `UsagePanelView`, `ConsoleWindow`, `QuotaTheme`, `HoverConsoleButton`, `HoverClock`, `GPTMeterView`, `GPTConsoleSection`
+- Language switch: `LanguagePreference`, `ConsoleLanguageMenu`, `LanguageChoiceList`, `LanguageChoiceRow`, `LanguageMenuController`
+
+Tests are in `Tests/QuotaBarCoreTests/` and cover Core only.
+
+Keep one responsibility in each file.
+
+- A view file stays within 180 lines.
+- A logic, service, or utility file stays within 220 lines.
+- Type-only files and tests are exempt.
+- Files already over the limit, with their current line counts, are listed under File responsibilities in [CONTRIBUTING.md](../CONTRIBUTING.md). Put new interface or request code in a new file and leave a call site in the old one.
+- A view block that is reused, or that has its own selection or hover interaction, gets its own file. A helper with no separate meaning stays in the file that uses it.
+- A view declares at most four pieces of local state.
+- A click, selection, or dismiss handler longer than 15 lines moves into a helper in the same file or into its own type.
+- A list row whose interface is longer than 15 lines becomes its own row view.
+
+Start a source file with a comment that names the module, its responsibility, and its boundary.
+
+Interface sentences live in Core, in `L10n` and the four language tables. `scripts/package-app.sh` copies only the executable, `Support/Info.plist`, and `Support/AppIcon.icns` into the bundle, so the app does not use `.lproj` files or a String Catalog.
+
+With no saved choice, the system language maps to Simplified Chinese, Traditional Chinese, English, or Japanese. Any other system language uses Simplified Chinese. A saved choice is the `UserDefaults` key `quotabar.language`, with the value `zh-Hans`, `zh-Hant`, `en`, or `ja`. Menu-bar abbreviations, product names, and usage numbers do not change with the language. The language menu shows each language’s own name.
+
+A usage snapshot may keep percentages, token counts, reset times, the login source, the provider name, and a notice. It does not keep access tokens, refresh tokens, API keys, or usage scripts. The allowed local paths and request hosts are in [SECURITY.md](../SECURITY.md).

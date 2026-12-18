@@ -77,15 +77,15 @@ final class UsageDisplayTests: XCTestCase {
         XCTAssertEqual(merged.periodEnd, Date(timeIntervalSince1970: 5_000))
     }
 
-    func testPanelRefreshWaitsThirtySeconds() {
+    func testPanelRefreshWaitsFifteenSeconds() {
         let now = Date(timeIntervalSince1970: 1_000)
-        XCTAssertFalse(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-29), now: now, reason: .panelOpened))
-        XCTAssertTrue(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-30), now: now, reason: .panelOpened))
+        XCTAssertFalse(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-14), now: now, reason: .panelOpened))
+        XCTAssertTrue(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-15), now: now, reason: .panelOpened))
         XCTAssertTrue(RefreshPolicy.shouldRefresh(lastSuccess: now.addingTimeInterval(-1), now: now, reason: .manual))
-        XCTAssertEqual(RefreshPolicy.timerInterval, 300)
+        XCTAssertEqual(RefreshPolicy.timerInterval, 15)
         XCTAssertEqual(RefreshPolicy.loginExpiredInterval, 15)
         XCTAssertEqual(RefreshPolicy.timerInterval(for: .loginExpired), 15)
-        XCTAssertEqual(RefreshPolicy.timerInterval(for: .signedOut), 300)
+        XCTAssertEqual(RefreshPolicy.timerInterval(for: .signedOut), 15)
         XCTAssertEqual(RefreshPolicy.timerInterval(for: .encryptedLogin), 300)
         XCTAssertEqual(DisplayUpdate.labels(for: .encryptedLogin).map(\.percentText), ["—", "—", "—"])
     }

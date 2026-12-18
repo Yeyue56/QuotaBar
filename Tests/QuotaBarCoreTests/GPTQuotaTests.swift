@@ -66,9 +66,9 @@ final class GPTQuotaTests: XCTestCase {
             return XCTFail("expected both providers to load")
         }
         XCTAssertEqual(before.providerID, "relay-a")
-        XCTAssertEqual(before.windows.first?.remainingText, "80 CNY")
+        XCTAssertEqual(before.windows.first?.remainingText, "80.00 CNY")
         XCTAssertEqual(after.providerID, "relay-b")
-        XCTAssertEqual(after.windows.first?.remainingText, "4 CNY")
+        XCTAssertEqual(after.windows.first?.remainingText, "4.00 CNY")
         XCTAssertEqual(http.requests.map { $0.url?.host }, ["example.com", "example.org"])
         let kept = GPTDisplayUpdate.applying(
             previous: .ready(before),
@@ -103,6 +103,19 @@ final class GPTQuotaTests: XCTestCase {
         XCTAssertEqual(snapshot?.creditsText, "$4.20")
         XCTAssertEqual(GPTMenuLabel.menuCode(for: snapshot!), "WK")
         XCTAssertEqual(GPTMenuLabel.menuValue(for: snapshot!), "40.0%")
+    }
+
+    func testThirdPartyBalanceKeepsTwoDecimalPlaces() {
+        let body = #"{"data":{"available":{"amount":12.345},"currency":"CNY","today":{"cost":1.2}}}"#
+        let snapshot = GPTQuotaParser.thirdParty(
+            data: Data(body.utf8),
+            now: Date(timeIntervalSince1970: 1_800_000_000),
+            providerID: "relay-a",
+            providerName: "Relay A"
+        )
+        XCTAssertEqual(snapshot?.windows.first?.remainingText, "12.35 CNY")
+        XCTAssertEqual(snapshot?.windows.first?.usedText, "1.20 CNY")
+        XCTAssertEqual(GPTAmount.balance(1000.1), "1000.10")
     }
 
     func testStaticUsageURLStaysOnTheProviderHost() {

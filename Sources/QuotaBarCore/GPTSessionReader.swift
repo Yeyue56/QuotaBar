@@ -127,7 +127,7 @@ public struct GPTSessionReader: Sendable {
 
     private func displayName(_ name: String) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "当前供应商" : trimmed
+        return trimmed
     }
 
     private func officialLogin() -> GPTOfficialLogin? {

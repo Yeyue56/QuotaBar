@@ -99,14 +99,15 @@ enum QuotaTheme {
     static func syncTimeText(fetchedAt: Date, now: Date) -> String {
         let elapsed = max(0, now.timeIntervalSince(fetchedAt))
         if elapsed < 60 {
-            return "刚刚更新"
+            return L10n.text(.justUpdated)
         }
         if elapsed < 3600 {
-            return "\(Int(elapsed / 60)) 分钟前更新"
+            return L10n.format(.minutesAgo, Int(elapsed / 60))
         }
         let formatter = DateFormatter()
+        formatter.locale = AppLanguageContext.current.locale
         formatter.dateFormat = "HH:mm"
-        return "更新于 \(formatter.string(from: fetchedAt))"
+        return L10n.format(.updatedAt, formatter.string(from: fetchedAt))
     }
 }
 

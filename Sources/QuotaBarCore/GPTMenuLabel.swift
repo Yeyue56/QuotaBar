@@ -45,9 +45,11 @@ public enum GPTMenuLabel {
         return snapshot.windows.first
     }
 
-    private static let placeholder = StatusItemLabel(
-        abbreviation: "GPT",
-        percentText: "—",
-        accessibilityText: "GPT 无数据"
-    )
+    private static var placeholder: StatusItemLabel {
+        StatusItemLabel(
+            abbreviation: "GPT",
+            percentText: "—",
+            accessibilityText: L10n.text(.gptNoData)
+        )
+    }
 }

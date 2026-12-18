@@ -126,16 +126,23 @@ public enum RefreshReason: Equatable, Sendable {
 }
 
 public enum RefreshPolicy {
-    public static let timerInterval: TimeInterval = 300
-    /// 登录被拒绝后缩短间隔，重新登录写入新令牌后不用退出本应用。
+    /// 已登录时的用量刷新间隔。钥匙串尚未允许读取时不使用这个间隔。
+    public static let timerInterval: TimeInterval = 15
+    /// 登录被拒绝后保持同样的短间隔，重新登录写入新令牌后不用退出本应用。
     public static let loginExpiredInterval: TimeInterval = 15
-    public static let panelMinimumInterval: TimeInterval = 30
+    /// 钥匙串弹窗未允许时拉长间隔，避免反复询问。
+    public static let encryptedLoginInterval: TimeInterval = 300
+    public static let panelMinimumInterval: TimeInterval = 15
 
     public static func timerInterval(for display: UsageDisplay) -> TimeInterval {
-        if case .loginExpired = display {
+        switch display {
+        case .loginExpired:
             return loginExpiredInterval
+        case .encryptedLogin:
+            return encryptedLoginInterval
+        case .ready, .signedOut, .unavailable:
+            return timerInterval
         }
-        return timerInterval
     }
 
     public static func shouldRefresh(lastSuccess: Date?, now: Date, reason: RefreshReason) -> Bool {

@@ -8,9 +8,18 @@ struct MeterHoverRoot: View {
     var cursor: UsageDisplay
     var antigravity: AntigravityDisplay
     var gpt: GPTDisplay
-    var now: Date
+    var clock: HoverClock
+    var openConsole: @MainActor () -> Void = {}
+
+    private var now: Date { clock.now }
 
     var body: some View {
+        let _ = clock.now
+        panels.environment(\.openConsole, openConsole)
+    }
+
+    @ViewBuilder
+    private var panels: some View {
         switch meter {
         case .cursorModels, .otherModels, .grokBot:
             UsagePanelView(meter: meter, display: cursor, now: now)
@@ -28,29 +37,29 @@ enum AntigravityPanelMessage {
         case .signedOut:
             return PanelMessageInfo(
                 symbol: "person.crop.circle.badge.questionmark",
-                title: "未检测到 Antigravity 登录",
-                message: AntigravityCopy.message(for: display) ?? "未检测到本机 Antigravity 登录。",
+                title: L10n.text(.antigravitySignedOutTitle),
+                message: AntigravityCopy.message(for: display) ?? L10n.text(.antigravitySignedOutMessage),
                 tint: .secondary
             )
         case .loginExpired:
             return PanelMessageInfo(
                 symbol: "key.slash",
-                title: "Antigravity 登录已失效",
-                message: AntigravityCopy.message(for: display) ?? "保存的 Antigravity 登录被服务器拒绝，请重新登录。",
+                title: L10n.text(.antigravityExpiredTitle),
+                message: AntigravityCopy.message(for: display) ?? L10n.text(.antigravityExpiredMessage),
                 tint: Color(red: 0.95, green: 0.35, blue: 0.35)
             )
         case .encryptedLogin:
             return PanelMessageInfo(
                 symbol: "lock.shield",
-                title: "需要钥匙串授权",
-                message: AntigravityCopy.message(for: display) ?? "请允许 QuotaBar 读取钥匙串。",
+                title: L10n.text(.keychainTitle),
+                message: AntigravityCopy.message(for: display) ?? L10n.text(.antigravityKeychainMessage),
                 tint: Color(red: 0.96, green: 0.64, blue: 0.16)
             )
         case .unavailable:
             return PanelMessageInfo(
                 symbol: "wifi.exclamationmark",
-                title: "配额暂时无法更新",
-                message: AntigravityCopy.message(for: display) ?? "Antigravity 配额暂时无法更新。",
+                title: L10n.text(.antigravityUnavailableTitle),
+                message: AntigravityCopy.message(for: display) ?? L10n.text(.antigravityUnavailableMessage),
                 tint: Color(red: 0.96, green: 0.64, blue: 0.16)
             )
         case .ready:
@@ -67,7 +76,7 @@ struct AntigravityMeterView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let info = AntigravityPanelMessage.info(for: display) {
-                EmptyStateCard(
+                HoverEmptyCard(
                     symbol: info.symbol,
                     title: info.title,
                     message: info.message,
@@ -79,7 +88,7 @@ struct AntigravityMeterView: View {
                     code: meter == .claudeGPTModels ? "CGM" : "GM",
                     title: meter == .claudeGPTModels ? "Claude & GPT" : "Gemini Models",
                     tint: QuotaTheme.usedColor(percent: target.usedPercent),
-                    trailingText: snapshot.loginSource == .desktop ? "桌面应用" : "IDE"
+                    trailingText: snapshot.loginSource == .desktop ? L10n.text(.desktopApp) : L10n.text(.ide)
                 )
                 AntigravityPoolView(pool: target, now: now)
                 PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.stale)
@@ -116,7 +125,7 @@ struct AntigravityPoolView: View {
                     Text(pool.usedPercent.map(PercentText.format) ?? "—")
                         .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(QuotaTheme.usedColor(percent: pool.usedPercent))
-                    Text("5 小时已用")
+                    Text(L10n.text(.fiveHourUsed))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -124,7 +133,7 @@ struct AntigravityPoolView: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(periodTokens.map(TokenQuantity.format) ?? "—")
                         .font(.title3.weight(.semibold).monospacedDigit())
-                    Text("本周 Tokens")
+                    Text(L10n.text(.weeklyTokens))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -141,10 +150,10 @@ struct AntigravityPoolView: View {
             if pool.fiveHour != nil || pool.weekly != nil {
                 VStack(alignment: .leading, spacing: 8) {
                     if let window = pool.fiveHour {
-                        windowGauge("5 小时", window)
+                        windowGauge(L10n.text(.fiveHours), window)
                     }
                     if let window = pool.weekly {
-                        windowGauge("每周", window)
+                        windowGauge(L10n.text(.weekly), window)
                     }
                 }
                 .padding(.horizontal, 10)
@@ -158,11 +167,11 @@ struct AntigravityPoolView: View {
             if !rows.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("本周模型用量")
+                        Text(L10n.text(.weeklyModelUsage))
                             .font(.caption.weight(.medium))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Text("\(rows.count) 个模型")
+                        Text(L10n.format(.modelCount, rows.count))
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                     }
@@ -192,7 +201,7 @@ struct AntigravityPoolView: View {
                     }
                 }
             } else {
-                Text("本周暂无模型消耗")
+                Text(L10n.text(.noWeeklyUsage))
                     .font(.caption)
                     .foregroundStyle(.tertiary)
             }
@@ -236,33 +245,33 @@ struct ConsoleView: View {
             case .ready(let snapshot):
                 let stale = snapshot.cursorStale || snapshot.grokStale
                 let sync = QuotaTheme.syncTimeText(fetchedAt: snapshot.fetchedAt, now: now)
-                return (stale ? .stale : .online, stale ? "数据已过期 · \(sync)" : sync)
+                return (stale ? .stale : .online, stale ? L10n.format(.staleWithTime, sync) : sync)
             case .signedOut:
-                return (.offline, "未登录")
+                return (.offline, L10n.text(.signedOut))
             case .loginExpired:
-                return (.offline, "登录已失效")
+                return (.offline, L10n.text(.loginExpired))
             case .encryptedLogin:
-                return (.stale, "等待钥匙串授权")
+                return (.stale, L10n.text(.waitingKeychain))
             case .unavailable:
-                return (.stale, "暂时不可用")
+                return (.stale, L10n.text(.temporarilyUnavailable))
             }
         case .antigravity:
             switch model.antigravity {
             case .ready(let snapshot):
-                let source = snapshot.loginSource == .desktop ? "桌面应用" : "IDE"
+                let source = snapshot.loginSource == .desktop ? L10n.text(.desktopApp) : L10n.text(.ide)
                 let sync = QuotaTheme.syncTimeText(fetchedAt: snapshot.fetchedAt, now: now)
                 if snapshot.stale {
-                    return (.stale, "数据已过期 · \(source)")
+                    return (.stale, L10n.format(.staleWithTime, source))
                 }
-                return (.online, "\(source) · \(sync)")
+                return (.online, L10n.format(.joined, source, sync))
             case .signedOut:
-                return (.offline, "未登录")
+                return (.offline, L10n.text(.signedOut))
             case .loginExpired:
-                return (.offline, "登录已失效")
+                return (.offline, L10n.text(.loginExpired))
             case .encryptedLogin:
-                return (.stale, "等待钥匙串授权")
+                return (.stale, L10n.text(.waitingKeychain))
             case .unavailable:
-                return (.stale, "暂时不可用")
+                return (.stale, L10n.text(.temporarilyUnavailable))
             }
         case .gpt:
             return GPTConsoleStatus.text(display: model.gpt, now: now)
@@ -271,14 +280,13 @@ struct ConsoleView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // 顶部固定栏：品牌状态、手动刷新登录、厂商切换
+            // 顶部固定栏：同步状态、语言、手动刷新登录、厂商切换
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
-                    Text("QuotaBar")
-                        .font(.headline)
                     let status = connectionStatus
                     ConnectionPill(tone: status.0, text: status.1)
                     Spacer()
+                    ConsoleLanguageMenu(languages: model.languages)
                     Button {
                         model.manualRefresh()
                     } label: {
@@ -289,15 +297,15 @@ struct ConsoleView: View {
                             } else {
                                 Image(systemName: "arrow.clockwise")
                             }
-                            Text("刷新登录")
+                            Text(L10n.text(.refreshLogin))
                         }
                     }
                     .controlSize(.regular)
                     .disabled(model.isRefreshing)
-                    .help("重新读取本机登录状态并刷新当前模式用量")
+                    .help(L10n.text(.refreshHelp))
                 }
 
-                Picker("厂商", selection: Binding(
+                Picker(L10n.text(.vendorPicker), selection: Binding(
                     get: { model.vendor },
                     set: { model.select($0) }
                 )) {
@@ -329,7 +337,7 @@ struct ConsoleView: View {
                         )
                     }
 
-                    Text("提示：悬停菜单栏各项可快速预览对应模型池明细")
+                    Text(L10n.text(.hoverHint))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                         .padding(.top, 2)
@@ -349,7 +357,7 @@ struct ConsoleView: View {
                 title: info.title,
                 message: info.message,
                 tint: info.tint,
-                actionTitle: "重新检测登录",
+                actionTitle: L10n.text(.recheckLogin),
                 isBusy: model.isRefreshing,
                 action: { model.manualRefresh() }
             )
@@ -372,9 +380,9 @@ struct ConsoleView: View {
             let totalToday = sumOptional(snapshot.cursorModels.todayTokens, snapshot.otherModels.todayTokens)
 
             HStack(spacing: 8) {
-                SummaryMetricTile(label: "本期总 Tokens", value: totalPeriod.map(TokenQuantity.format) ?? "—")
-                SummaryMetricTile(label: "今日总 Tokens", value: totalToday.map(TokenQuantity.format) ?? "—")
-                SummaryMetricTile(label: "套餐周期", value: cursorModel.expiryText ?? "—")
+                SummaryMetricTile(label: L10n.text(.periodTokens), value: totalPeriod.map(TokenQuantity.format) ?? "—")
+                SummaryMetricTile(label: L10n.text(.todayTokens), value: totalToday.map(TokenQuantity.format) ?? "—")
+                SummaryMetricTile(label: L10n.text(.planCycle), value: cursorModel.expiryText ?? "—")
             }
 
             QuotaCard {
@@ -430,7 +438,7 @@ struct ConsoleView: View {
                 title: info.title,
                 message: info.message,
                 tint: info.tint,
-                actionTitle: "重新检测登录",
+                actionTitle: L10n.text(.recheckLogin),
                 isBusy: model.isRefreshing,
                 action: { model.manualRefresh() }
             )
@@ -439,10 +447,10 @@ struct ConsoleView: View {
             let totalToday = sumOptional(snapshot.boards.gemini.todayTokens, snapshot.boards.other.todayTokens)
 
             HStack(spacing: 8) {
-                SummaryMetricTile(label: "本期总 Tokens", value: totalPeriod.map(TokenQuantity.format) ?? "—")
-                SummaryMetricTile(label: "今日总 Tokens", value: totalToday.map(TokenQuantity.format) ?? "—")
+                SummaryMetricTile(label: L10n.text(.periodTokens), value: totalPeriod.map(TokenQuantity.format) ?? "—")
+                SummaryMetricTile(label: L10n.text(.todayTokens), value: totalToday.map(TokenQuantity.format) ?? "—")
                 SummaryMetricTile(
-                    label: "套餐周期",
+                    label: L10n.text(.planCycle),
                     value: AntigravitySummaryCopy.cycleText(
                         now: now,
                         geminiReset: snapshot.boards.gemini.weekly?.resetAt,
