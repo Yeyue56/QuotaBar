@@ -23,13 +23,13 @@ public enum AntigravityCopy {
     public static func message(for display: AntigravityDisplay) -> String? {
         switch display {
         case .signedOut:
-            return "未检测到 Antigravity 登录。请打开 Antigravity 桌面应用并登录。"
+            return L10n.text(.antigravitySignedOutMessage)
         case .loginExpired:
-            return "保存的 Antigravity 登录被服务器拒绝。请在 Antigravity 中重新登录。"
+            return L10n.text(.antigravityExpiredMessage)
         case .encryptedLogin:
-            return "本机 Antigravity 登录已加密。请允许 QuotaBar 读取钥匙串，允许后会自动刷新。"
+            return L10n.text(.antigravityKeychainMessage)
         case .unavailable:
-            return "用量暂时无法更新"
+            return L10n.text(.antigravityUnavailableMessage)
         case .ready:
             return nil
         }

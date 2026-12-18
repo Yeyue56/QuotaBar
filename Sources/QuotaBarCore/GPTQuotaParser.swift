@@ -133,7 +133,7 @@ public enum GPTQuotaParser {
     }
 
     private static func amountText(_ value: Double, unit: String?) -> String {
-        let number = GPTAmount.format(value)
+        let number = GPTAmount.balance(value)
         guard let unit, !unit.isEmpty else { return number }
         return number + " " + unit
     }

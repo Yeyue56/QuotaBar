@@ -106,27 +106,27 @@ public enum GPTCopy {
     public static func message(for display: GPTDisplay) -> String? {
         switch display {
         case .signedOut:
-            return "未检测到 ChatGPT 登录。请在 Codex 登录，或在 CC Switch 里启用一个 Codex 供应商。"
+            return L10n.text(.gptSignedOutMessage)
         case .loginExpired(.official):
-            return "保存的 ChatGPT 登录被服务器拒绝。请在 Codex 里重新登录。"
+            return L10n.text(.gptOfficialExpired)
         case .loginExpired(.provider):
-            return "当前供应商拒绝了用量查询。请在 CC Switch 里检查这张卡片的密钥。"
+            return L10n.text(.gptProviderRejected)
         case .unavailable:
-            return "用量暂时无法更新。"
+            return L10n.text(.gptUnavailable)
         case .ready(let snapshot):
             return notice(snapshot.notice, name: snapshot.providerName)
         }
     }
 
     public static func notice(_ notice: GPTNotice?, name: String) -> String? {
-        let provider = name.isEmpty ? "当前供应商" : name
+        let provider = L10n.providerName(name)
         switch notice {
         case .usageQueryDisabled:
-            return "\(provider) 还没有打开用量查询。在 CC Switch 的供应商卡片里打开“配置用量查询”后，这里会显示余量和用量。"
+            return L10n.format(.gptQueryDisabled, provider)
         case .customScript:
-            return "\(provider) 的用量查询不是固定地址。QuotaBar 不执行自定义脚本。换成固定查询地址后，这里会更新。"
+            return L10n.format(.gptCustomScript, provider)
         case .unrecognized:
-            return "\(provider) 的用量接口已响应，但没有识别出余量。"
+            return L10n.format(.gptUnrecognized, provider)
         case nil:
             return nil
         }
@@ -136,17 +136,30 @@ public enum GPTCopy {
 public enum GPTAmount {
     public static func format(_ value: Double) -> String {
         guard value.isFinite else { return "—" }
+        if abs(value) >= 100 {
+            return text(value, minimumFractionDigits: 0, maximumFractionDigits: 0)
+        }
+        return text(value, minimumFractionDigits: 0, maximumFractionDigits: 1)
+    }
+
+    /// 第三方余额固定保留两位小数，不随金额大小省掉分位。
+    public static func balance(_ value: Double) -> String {
+        text(value, minimumFractionDigits: 2, maximumFractionDigits: 2)
+    }
+
+    private static func text(
+        _ value: Double,
+        minimumFractionDigits: Int,
+        maximumFractionDigits: Int
+    ) -> String {
+        guard value.isFinite else { return "—" }
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.numberStyle = .decimal
         formatter.usesGroupingSeparator = false
-        if abs(value) >= 100 {
-            formatter.maximumFractionDigits = 0
-            formatter.minimumFractionDigits = 0
-        } else {
-            formatter.maximumFractionDigits = 1
-            formatter.minimumFractionDigits = 0
-        }
+        formatter.roundingMode = .halfUp
+        formatter.minimumFractionDigits = minimumFractionDigits
+        formatter.maximumFractionDigits = maximumFractionDigits
         return formatter.string(from: NSNumber(value: value)) ?? "—"
     }
 }

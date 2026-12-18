@@ -9,6 +9,7 @@ final class AppModel {
     private(set) var antigravity: AntigravityDisplay
     private(set) var gpt: GPTDisplay
     private(set) var vendor: VendorID
+    let languages = LanguagePreference()
     private(set) var phases: [Meter: HoverPhase]
     private(set) var isRefreshing = false
     var onChange: () -> Void = {}
@@ -64,6 +65,7 @@ final class AppModel {
         } else {
             gpt = .signedOut
         }
+        languages.onChange = { [weak self] in self?.onChange() }
     }
 
     func labels() -> [StatusItemLabel] {
@@ -122,21 +124,28 @@ final class AppModel {
         }
     }
 
+    private var antigravityInterval: TimeInterval {
+        switch antigravity {
+        case .loginExpired:
+            return RefreshPolicy.loginExpiredInterval
+        case .encryptedLogin:
+            return RefreshPolicy.encryptedLoginInterval
+        case .ready, .signedOut, .unavailable:
+            return RefreshPolicy.timerInterval
+        }
+    }
+
     func timerInterval() -> TimeInterval {
         switch vendor {
         case .cursor:
             return RefreshPolicy.timerInterval(for: display)
         case .antigravity:
-            if case .loginExpired = antigravity {
-                return RefreshPolicy.loginExpiredInterval
-            }
-            return RefreshPolicy.timerInterval
+            return antigravityInterval
         case .gpt:
             if case .loginExpired = gpt {
                 return RefreshPolicy.loginExpiredInterval
             }
-            // CC Switch 换供应商后，不必等 Cursor 的 5 分钟周期。
-            return 60
+            return RefreshPolicy.timerInterval
         }
     }
 
