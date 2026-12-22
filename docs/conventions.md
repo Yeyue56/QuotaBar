@@ -52,7 +52,7 @@ QuotaBar 用 Swift 6 编写，运行在 macOS 14 及以上。源码有两个产�
 
 ## 语言
 
-界面句子写在 Core 的 `L10n` 和四张语言表里。`scripts/package-app.sh` 只把可执行文件、`Support/Info.plist` 和 `Support/AppIcon.icns` 放进应用包，因此不使用 `.lproj` 或 String Catalog。
+界面句子写在 Core 的 `L10n` 和四张语言表里。`scripts/package-app.sh` 把可执行文件、`Support/Info.plist` 和 `Support/AppIcon.icns` 放进应用包，再对整个包做 ad-hoc 签名，因此不使用 `.lproj` 或 String Catalog。
 
 没有保存过选择时，系统语言对应到简体中文、繁体中文、英文或日文；其余情况使用简体中文。用户做出选择后，写入 `UserDefaults` 键 `quotabar.language`，值为 `zh-Hans`、`zh-Hant`、`en` 或 `ja`。菜单栏简拼、产品名和用量数字不随语言改变。语言菜单显示各语言的本名。
 
@@ -100,7 +100,7 @@ Keep one responsibility in each file.
 
 Start a source file with a comment that names the module, its responsibility, and its boundary.
 
-Interface sentences live in Core, in `L10n` and the four language tables. `scripts/package-app.sh` copies only the executable, `Support/Info.plist`, and `Support/AppIcon.icns` into the bundle, so the app does not use `.lproj` files or a String Catalog.
+Interface sentences live in Core, in `L10n` and the four language tables. `scripts/package-app.sh` copies the executable, `Support/Info.plist`, and `Support/AppIcon.icns` into the bundle, then ad-hoc signs the whole bundle, so the app does not use `.lproj` files or a String Catalog.
 
 With no saved choice, the system language maps to Simplified Chinese, Traditional Chinese, English, or Japanese. Any other system language uses Simplified Chinese. A saved choice is the `UserDefaults` key `quotabar.language`, with the value `zh-Hans`, `zh-Hant`, `en`, or `ja`. Menu-bar abbreviations, product names, and usage numbers do not change with the language. The language menu shows each language’s own name.
 

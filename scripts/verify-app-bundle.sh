@@ -1,5 +1,6 @@
 #!/bin/bash
-# 发布和 CI 共用的应用包门槛。只接受未签名或链接器 ad-hoc 签名，拒绝 Developer ID。
+# 发布和 CI 共用的应用包门槛。要求整包 ad-hoc 签名并封存资源，拒绝 Developer ID。
+# 链接器只给 Mach-O 签名时，下载后的隔离检查会把应用判为已损坏。
 set -euo pipefail
 
 APP="${1:-QuotaBar.app}"
@@ -52,16 +53,30 @@ case "$ARCHS" in
     ;;
 esac
 
-DETAIL="$(codesign -dv "$BIN" 2>&1 || true)"
+DETAIL="$(codesign -dv --verbose=2 "$APP" 2>&1 || true)"
 if printf '%s\n' "$DETAIL" | grep -q 'Authority='; then
   echo "refusing a developer-signed bundle" >&2
   exit 1
 fi
-if printf '%s\n' "$DETAIL" | grep -qi 'not signed'; then
-  exit 0
+if ! printf '%s\n' "$DETAIL" | grep -q 'Signature=adhoc'; then
+  echo "bundle must be ad-hoc signed" >&2
+  printf '%s\n' "$DETAIL" >&2
+  exit 1
 fi
-if printf '%s\n' "$DETAIL" | grep -q 'Signature=adhoc'; then
-  exit 0
+if printf '%s\n' "$DETAIL" | grep -q 'Sealed Resources=none'; then
+  echo "bundle resources are not sealed" >&2
+  exit 1
 fi
-echo "refusing a bundle with an unrecognized signature" >&2
-exit 1
+if printf '%s\n' "$DETAIL" | grep -q 'Info.plist=not bound'; then
+  echo "Info.plist is not bound to the signature" >&2
+  exit 1
+fi
+if [ ! -f "$APP/Contents/_CodeSignature/CodeResources" ]; then
+  echo "CodeResources missing" >&2
+  exit 1
+fi
+if ! codesign --verify --strict --verbose=2 "$APP" >/dev/null 2>&1; then
+  echo "bundle signature is missing or does not seal the app" >&2
+  codesign --verify --strict --verbose=2 "$APP" >&2 || true
+  exit 1
+fi
