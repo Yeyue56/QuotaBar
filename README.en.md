@@ -14,7 +14,7 @@ GPT is the GPT section in the console. It covers official Codex usage and a Code
 
 Installers are attached to [Releases](https://github.com/Yeyue56/QuotaBar/releases). Cloning the repository is not required. Pushing a `vX.Y.Z` tag that matches `CFBundleShortVersionString` in `Support/Info.plist` builds that commit and uploads `QuotaBar-X.Y.Z-<architecture>.zip` together with a `.sha256` file of the same name. The tagged commit must already be on `main`.
 
-The source version is 0.3.0. The release to download is [v0.3.0](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.3.0), asset `QuotaBar-0.3.0-arm64.zip`.
+The source version is 0.3.1. The release to download is [v0.3.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.3.1), asset `QuotaBar-0.3.1-arm64.zip`.
 
 Unzip the download to get the app bundle (`QuotaBar.app` when built from source). A published build has no Developer ID signature and is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow QuotaBar under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in. GPT usage needs a local Codex login, or a Codex provider enabled in CC Switch.
 
@@ -81,9 +81,9 @@ scripts/package-app.sh
 open QuotaBar.app
 ```
 
-`scripts/package-app.sh` writes `QuotaBar.app` at the repository root. The executable is `QuotaBar.app/Contents/MacOS/QuotaBarApp`. The bundle is built for the architecture of the machine running the script. The repository does not store the app bundle or zip.
+`scripts/package-app.sh` writes `QuotaBar.app` at the repository root and ad-hoc signs the whole bundle. The executable is `QuotaBar.app/Contents/MacOS/QuotaBarApp`. The bundle is built for the architecture of the machine running the script. The repository does not store the app bundle or zip.
 
-Every push to every branch, and every pull request, runs the credential scan and `swift test`. Those checks have no keychain and no live login. The app is packaged only after a push to `main` passes both checks. That package has no Developer ID signature, is kept for 90 days as an Actions artifact, and is not attached to a Release. A job can run for up to six hours, which is the GitHub-hosted runner limit. A `vX.Y.Z` tag runs the release workflow that publishes the installer. See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/conventions.md](docs/conventions.md), and [SECURITY.md](SECURITY.md).
+Every push to every branch, and every pull request, runs the credential scan and `swift test`. Those checks have no keychain and no live login. The app is packaged only after a push to `main` passes both checks. That package is ad-hoc signed as a whole, has no Developer ID signature, is kept for 90 days as an Actions artifact, and is not attached to a Release. A job can run for up to six hours, which is the GitHub-hosted runner limit. A `vX.Y.Z` tag runs the release workflow that publishes the installer. See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/conventions.md](docs/conventions.md), and [SECURITY.md](SECURITY.md).
 
 ## Data source
 

@@ -14,7 +14,7 @@ GPT 在控制台的 GPT 一项，包括 Codex 官方用量和 CC Switch 里的 C
 
 安装包在 [Releases](https://github.com/Yeyue56/QuotaBar/releases)，不需要克隆仓库。推送与 `Support/Info.plist` 中 `CFBundleShortVersionString` 一致的标签 `vX.Y.Z` 后，发布流程在该提交上构建应用，并上传 `QuotaBar-X.Y.Z-<架构>.zip` 和同名的 `.sha256` 文件。这个提交必须已经在 `main` 上。
 
-当前源码版本是 0.3.0。可以直接下载的是 [v0.3.0](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.3.0)，附件名为 `QuotaBar-0.3.0-arm64.zip`。
+当前源码版本是 0.3.1。可以直接下载的是 [v0.3.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.3.1)，附件名为 `QuotaBar-0.3.1-arm64.zip`。
 
 下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。发布的包没有 Developer ID 签名，也没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择“打开”。macOS 26 及更新版本要在“系统设置 → 菜单栏”中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。查看 GPT 用量前，本机需已登录 Codex，或在 CC Switch 里启用一个 Codex 供应商。
 
@@ -81,9 +81,9 @@ scripts/package-app.sh
 open QuotaBar.app
 ```
 
-`scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip。
+`scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`，并对整个应用包做 ad-hoc 签名。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip。
 
-每个分支的每次推送，以及每个拉取请求，都会运行凭据扫描和 `swift test`。这些检查没有钥匙串或真实登录。安装包只在合并进 `main` 并且这两项通过之后构建，没有 Developer ID 签名，作为 Actions 工件保留 90 天，不会出现在 Releases。单次作业最长 6 小时，这是 GitHub 托管运行器的上限。正式安装包由标签 `vX.Y.Z` 触发的发布流程上传。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，模块划分见 [docs/conventions.md](docs/conventions.md)，安全边界见 [SECURITY.md](SECURITY.md)。
+每个分支的每次推送，以及每个拉取请求，都会运行凭据扫描和 `swift test`。这些检查没有钥匙串或真实登录。安装包只在合并进 `main` 并且这两项通过之后构建。应用包带有整包 ad-hoc 签名，没有 Developer ID 签名，作为 Actions 工件保留 90 天，不会出现在 Releases。单次作业最长 6 小时，这是 GitHub 托管运行器的上限。正式安装包由标签 `vX.Y.Z` 触发的发布流程上传。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，模块划分见 [docs/conventions.md](docs/conventions.md)，安全边界见 [SECURITY.md](SECURITY.md)。
 
 ## 数据来源
 
