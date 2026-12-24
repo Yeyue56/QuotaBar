@@ -11,7 +11,8 @@ final class AppModel {
     private(set) var vendor: VendorID
     let languages = LanguagePreference()
     let percentMode = PercentModePreference()
-    private(set) var phases: [Meter: HoverPhase]
+    let visibility = MenuBarVisibilityPreference()
+    private(set) var phases: [MenuBarSlotKind: HoverPhase] = [:]
     private(set) var isRefreshing = false
     var onChange: () -> Void = {}
 
@@ -50,7 +51,6 @@ final class AppModel {
         self.gptClient = gptClient
         self.gptStore = gptStore
         vendor = selection.load()
-        phases = Dictionary(uniqueKeysWithValues: Meter.allCases.map { ($0, HoverPhase.idle) })
         if let cached = store.load() {
             display = .ready(cached)
         } else {
@@ -68,31 +68,32 @@ final class AppModel {
         }
         languages.onChange = { [weak self] in self?.onChange() }
         percentMode.onChange = { [weak self] in self?.onChange() }
+        visibility.onChange = { [weak self] in self?.onChange() }
     }
 
-    func labels() -> [StatusItemLabel] {
-        let mode = percentMode.current
-        switch vendor {
-        case .cursor:
-            return DisplayUpdate.labels(for: display, mode: mode)
-        case .gpt:
-            return GPTMenuLabel.labels(for: gpt, mode: mode)
-        case .antigravity:
-            switch antigravity {
-            case .ready(let snapshot):
-                return [
-                    MenuBarLabel.gemini(snapshot.boards.gemini, mode: mode),
-                    MenuBarLabel.claudeAndGPT(snapshot.boards.other, mode: mode),
-                ]
-            case .signedOut, .loginExpired, .encryptedLogin, .unavailable:
-                return MenuBarLabel.antigravityPlaceholders()
-            }
-        }
+    func slots(now: Date = Date()) -> [MenuBarSlot] {
+        MenuBarSlotBuilder.slots(
+            vendor: vendor,
+            cursor: display,
+            antigravity: antigravity,
+            gpt: gpt,
+            visibility: visibility.current,
+            mode: percentMode.current,
+            now: now
+        )
     }
 
-    func send(_ meter: Meter, _ event: HoverEvent) {
-        phases = MeterFocus.apply(phases: phases, meter: meter, event: event)
+    func tickMenuBar() {
         onChange()
+    }
+
+    func send(_ slot: MenuBarSlotKind, _ event: HoverEvent) {
+        phases = SlotFocus.apply(phases: phases, slot: slot, event: event)
+        onChange()
+    }
+
+    func prunePhases(keeping active: [MenuBarSlotKind]) {
+        phases = SlotFocus.pruning(phases: phases, keeping: active)
     }
 
     func select(_ next: VendorID) {
@@ -100,9 +101,7 @@ final class AppModel {
         generation += 1
         vendor = next
         selection.save(next)
-        for meter in Meter.allCases {
-            phases[meter] = .idle
-        }
+        phases.removeAll()
         onChange()
         Task { await refresh(reason: .vendorChanged) }
     }

@@ -97,6 +97,11 @@ enum L10nZhHans {
         case .percentModeUsed: return "已用百分比"
         case .percentModeRemaining: return "剩余百分比"
         case .percentModeHelp: return "切换菜单栏、悬浮窗和控制台的主额度百分比为已用或剩余"
+        case .menuBarShownHelp: return "已在状态栏显示此项，点击关闭"
+        case .menuBarHiddenHelp: return "已从状态栏隐藏此项，点击开启"
+        case .menuBarToggleLabel: return "在状态栏显示 %@"
+        case .allHiddenTitle: return "状态栏用量项已隐藏"
+        case .allHiddenMessage: return "当前厂商的卡片开关已全部关闭。点按此图标或打开控制台，可重新开启要在状态栏显示的项。"
         }
     }
 }

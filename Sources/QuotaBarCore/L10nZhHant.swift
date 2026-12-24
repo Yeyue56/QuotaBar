@@ -97,6 +97,11 @@ enum L10nZhHant {
         case .percentModeUsed: return "已用百分比"
         case .percentModeRemaining: return "剩餘百分比"
         case .percentModeHelp: return "切換選單列、懸浮視窗與主控台的主額度百分比為已用或剩餘"
+        case .menuBarShownHelp: return "已在狀態列顯示此項目，點擊關閉"
+        case .menuBarHiddenHelp: return "已從狀態列隱藏此項目，點擊開啟"
+        case .menuBarToggleLabel: return "在狀態列顯示 %@"
+        case .allHiddenTitle: return "狀態列用量項目已隱藏"
+        case .allHiddenMessage: return "目前廠商的卡片開關已全部關閉。點按此圖示或開啟主控台，即可重新開啟要在狀態列顯示的項目。"
         }
     }
 }

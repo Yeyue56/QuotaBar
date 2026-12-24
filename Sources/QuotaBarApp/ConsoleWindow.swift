@@ -2,9 +2,9 @@ import AppKit
 import QuotaBarCore
 import SwiftUI
 
-/// 悬浮窗按当前状态项显示 Cursor 或 Antigravity 的同一份数据。
+/// 悬浮窗按当前状态项槽位显示 Cursor、Antigravity、GPT 或兜底提示。
 struct MeterHoverRoot: View {
-    var meter: Meter
+    var slot: MenuBarSlotKind
     var cursor: UsageDisplay
     var antigravity: AntigravityDisplay
     var gpt: GPTDisplay
@@ -21,13 +21,20 @@ struct MeterHoverRoot: View {
 
     @ViewBuilder
     private var panels: some View {
-        switch meter {
-        case .cursorModels, .otherModels, .grokBot:
-            UsagePanelView(meter: meter, display: cursor, now: now, mode: mode)
-        case .geminiModels, .claudeGPTModels:
-            AntigravityMeterView(meter: meter, display: antigravity, now: now, mode: mode)
-        case .gpt:
-            GPTMeterView(display: gpt, now: now, mode: mode)
+        switch slot {
+        case .meter(let meter):
+            switch meter {
+            case .cursorModels, .otherModels, .grokBot:
+                UsagePanelView(meter: meter, display: cursor, now: now, mode: mode)
+            case .geminiModels, .claudeGPTModels:
+                AntigravityMeterView(meter: meter, display: antigravity, now: now, mode: mode)
+            case .gpt:
+                GPTMeterView(display: gpt, now: now, mode: mode)
+            }
+        case .gptWindow(_, let index):
+            GPTMeterView(display: gpt, now: now, mode: mode, windowIndex: index)
+        case .hiddenFallback:
+            HiddenMenuBarHoverView()
         }
     }
 }
@@ -284,6 +291,7 @@ struct ConsoleView: View {
     var body: some View {
         let language = model.languages.current
         let mode = model.percentMode.current
+        let _ = model.visibility.current
         VStack(spacing: 0) {
             // 顶部固定栏：同步状态、语言、手动刷新登录、厂商切换、共用百分比模式
             VStack(alignment: .leading, spacing: 10) {
@@ -350,6 +358,7 @@ struct ConsoleView: View {
                             isRefreshing: model.isRefreshing,
                             now: now,
                             mode: mode,
+                            visibility: model.visibility,
                             refresh: { model.manualRefresh() }
                         )
                     }
@@ -405,10 +414,12 @@ struct ConsoleView: View {
             }
 
             QuotaCard {
-                PoolHeaderBar(
+                CardVisibilityHeader(
                     code: "CM",
                     title: "Cursor Models",
-                    tint: QuotaPercentStyle.color(usedPercent: snapshot.cursorModels.percent, mode: mode)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.cursorModels.percent, mode: mode),
+                    isShownInMenuBar: model.visibility.isVisible(.cursorModels),
+                    onToggle: { model.visibility.setVisible($0, for: .cursorModels) }
                 )
                 CursorPoolContentView(
                     model: cursorModel,
@@ -420,10 +431,12 @@ struct ConsoleView: View {
             }
 
             QuotaCard {
-                PoolHeaderBar(
+                CardVisibilityHeader(
                     code: "OM",
                     title: "Other Models",
-                    tint: QuotaPercentStyle.color(usedPercent: snapshot.otherModels.percent, mode: mode)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.otherModels.percent, mode: mode),
+                    isShownInMenuBar: model.visibility.isVisible(.otherModels),
+                    onToggle: { model.visibility.setVisible($0, for: .otherModels) }
                 )
                 CursorPoolContentView(
                     model: otherModel,
@@ -435,11 +448,13 @@ struct ConsoleView: View {
             }
 
             QuotaCard {
-                PoolHeaderBar(
+                CardVisibilityHeader(
                     code: "GB",
                     title: "Grok Bot",
                     tint: QuotaPercentStyle.color(usedPercent: snapshot.grokBot.percent, mode: mode),
-                    trailingText: grokModel.resetText
+                    trailingText: grokModel.resetText,
+                    isShownInMenuBar: model.visibility.isVisible(.grokBot),
+                    onToggle: { model.visibility.setVisible($0, for: .grokBot) }
                 )
                 GrokBotContentView(
                     model: grokModel,
@@ -482,19 +497,23 @@ struct ConsoleView: View {
             }
 
             QuotaCard {
-                PoolHeaderBar(
+                CardVisibilityHeader(
                     code: "GM",
                     title: "Gemini Models",
-                    tint: QuotaPercentStyle.color(usedPercent: snapshot.boards.gemini.usedPercent, mode: mode)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.boards.gemini.usedPercent, mode: mode),
+                    isShownInMenuBar: model.visibility.isVisible(.geminiModels),
+                    onToggle: { model.visibility.setVisible($0, for: .geminiModels) }
                 )
                 AntigravityPoolView(pool: snapshot.boards.gemini, now: now, mode: mode)
             }
 
             QuotaCard {
-                PoolHeaderBar(
+                CardVisibilityHeader(
                     code: "CGM",
                     title: "Claude & GPT",
-                    tint: QuotaPercentStyle.color(usedPercent: snapshot.boards.other.usedPercent, mode: mode)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.boards.other.usedPercent, mode: mode),
+                    isShownInMenuBar: model.visibility.isVisible(.claudeGPTModels),
+                    onToggle: { model.visibility.setVisible($0, for: .claudeGPTModels) }
                 )
                 AntigravityPoolView(pool: snapshot.boards.other, now: now, mode: mode)
             }

@@ -74,15 +74,15 @@ scripts/verify-app-bundle.sh QuotaBar.app
 | 文件 | 行数 | 职责 |
 | --- | ---: | --- |
 | `Sources/QuotaBarCore/AntigravityUsageClient.swift` | 612 | Antigravity 配额请求、OAuth 发现与响应解析 |
-| `Sources/QuotaBarApp/ConsoleWindow.swift` | 533 | 控制台与 Antigravity 悬浮内容 |
+| `Sources/QuotaBarApp/ConsoleWindow.swift` | 552 | 控制台与 Antigravity 悬浮内容 |
 | `Sources/QuotaBarApp/UsagePanelView.swift` | 531 | 菜单栏悬浮窗 |
 | `Sources/QuotaBarCore/AntigravityQuota.swift` | 444 | 配额归类与面板文案 |
 | `Sources/QuotaBarCore/PeriodUsageClient.swift` | 419 | Cursor 用量请求 |
 | `Sources/QuotaBarCore/AntigravityLocalUsage.swift` | 351 | 本地对话记录统计 |
 | `Sources/QuotaBarCore/AntigravitySession.swift` | 325 | Antigravity 登录读取 |
-| `Sources/QuotaBarApp/MenuBarController.swift` | 301 | 菜单栏状态项 |
 | `Sources/QuotaBarCore/MenuBarLabel.swift` | 287 | 百分比、Tokens 与倒计时文案 |
-| `Sources/QuotaBarApp/AppModel.swift` | 274 | 刷新调度 |
+| `Sources/QuotaBarApp/MenuBarController.swift` | 280 | 菜单栏状态项 |
+| `Sources/QuotaBarApp/AppModel.swift` | 273 | 刷新调度 |
 | `Sources/QuotaBarApp/QuotaTheme.swift` | 262 | 颜色、卡片和摘要组件 |
 
 应用入口在 `Sources/QuotaBarApp/QuotaBarMain.swift`。不要把这个文件改名为 `main.swift`：Swift 6.3 会把该文件名当成顶层代码，编译器因此拒绝 `@main`。
