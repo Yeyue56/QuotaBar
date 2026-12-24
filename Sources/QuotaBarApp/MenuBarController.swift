@@ -27,7 +27,8 @@ final class MenuBarController: NSObject {
             cursor: .signedOut,
             antigravity: .signedOut,
             gpt: .signedOut,
-            clock: clock
+            clock: clock,
+            mode: model.percentMode.current
         ))
         super.init()
         configurePanel()
@@ -129,6 +130,7 @@ final class MenuBarController: NSObject {
                 antigravity: model.antigravity,
                 gpt: model.gpt,
                 clock: clock,
+                mode: model.percentMode.current,
                 openConsole: { [weak self] in self?.openConsole() }
             )
             clock.start()

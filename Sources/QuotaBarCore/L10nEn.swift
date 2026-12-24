@@ -36,6 +36,7 @@ enum L10nEn {
         case .todayTokens: return "Today’s Tokens"
         case .planCycle: return "Plan cycle"
         case .periodUsed: return "Used this period"
+        case .periodRemaining: return "Remaining this period"
         case .periodTokensShort: return "Period Tokens"
         case .todayShare: return "Today %@"
         case .todayMissing: return "Today —"
@@ -44,7 +45,9 @@ enum L10nEn {
         case .modelCount: return "%d models"
         case .noModelUsage: return "No model usage this period"
         case .usedQuota: return "Used"
+        case .remainingQuota: return "Remaining"
         case .fiveHourUsed: return "Used in 5 hours"
+        case .fiveHourRemaining: return "Remaining in 5 hours"
         case .weeklyTokens: return "Weekly Tokens"
         case .fiveHours: return "5 hours"
         case .weekly: return "Weekly"
@@ -90,6 +93,10 @@ enum L10nEn {
         case .gptNoData: return "GPT has no data"
         case .noData: return "%@ has no data"
         case .vendorPicker: return "Vendor"
+        case .percentModeLabel: return "Percentage"
+        case .percentModeUsed: return "Used"
+        case .percentModeRemaining: return "Remaining"
+        case .percentModeHelp: return "Switch main quota percentages in the menu bar, panels, and console between used and remaining"
         }
     }
 }

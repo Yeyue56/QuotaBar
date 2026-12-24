@@ -6,6 +6,7 @@ struct UsagePanelView: View {
     let meter: Meter
     let display: UsageDisplay
     let now: Date
+    var mode: PercentDisplayMode = .used
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -39,17 +40,19 @@ struct UsagePanelView: View {
                 pool: snapshot.cursorModels,
                 isStale: snapshot.cursorStale,
                 now: now,
-                periodEnd: snapshot.periodEnd
+                periodEnd: snapshot.periodEnd,
+                mode: mode
             )
             PoolHeaderBar(
                 code: "CM",
                 title: "Cursor Models",
-                tint: QuotaTheme.usedColor(percent: snapshot.cursorModels.percent),
+                tint: QuotaPercentStyle.color(usedPercent: snapshot.cursorModels.percent, mode: mode),
                 trailingText: model.expiryText
             )
             CursorPoolContentView(
                 model: model,
                 percent: snapshot.cursorModels.percent,
+                mode: mode,
                 showExpiry: false,
                 showStale: false
             )
@@ -59,32 +62,35 @@ struct UsagePanelView: View {
                 pool: snapshot.otherModels,
                 isStale: snapshot.cursorStale,
                 now: now,
-                periodEnd: snapshot.periodEnd
+                periodEnd: snapshot.periodEnd,
+                mode: mode
             )
             PoolHeaderBar(
                 code: "OM",
                 title: "Other Models",
-                tint: QuotaTheme.usedColor(percent: snapshot.otherModels.percent),
+                tint: QuotaPercentStyle.color(usedPercent: snapshot.otherModels.percent, mode: mode),
                 trailingText: model.expiryText
             )
             CursorPoolContentView(
                 model: model,
                 percent: snapshot.otherModels.percent,
+                mode: mode,
                 showExpiry: false,
                 showStale: false
             )
             PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.cursorStale)
         case .grokBot:
-            let model = GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale)
+            let model = GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale, mode: mode)
             PoolHeaderBar(
                 code: "GB",
                 title: "Grok Bot",
-                tint: QuotaTheme.usedColor(percent: snapshot.grokBot.percent),
+                tint: QuotaPercentStyle.color(usedPercent: snapshot.grokBot.percent, mode: mode),
                 trailingText: model.resetText
             )
             GrokBotContentView(
                 model: model,
                 percent: snapshot.grokBot.percent,
+                mode: mode,
                 showResetInline: false,
                 showStale: false
             )
@@ -117,21 +123,21 @@ enum CursorPanelMessage {
                 symbol: "key.slash",
                 title: L10n.text(.cursorExpiredTitle),
                 message: L10n.text(.cursorExpiredMessage),
-                tint: Color(red: 0.95, green: 0.35, blue: 0.35)
+                tint: QuotaPalette.offlineDot
             )
         case .encryptedLogin:
             return PanelMessageInfo(
                 symbol: "lock.shield",
                 title: L10n.text(.keychainTitle),
                 message: L10n.text(.cursorKeychainMessage),
-                tint: Color(red: 0.96, green: 0.64, blue: 0.16)
+                tint: QuotaPalette.staleDot
             )
         case .unavailable:
             return PanelMessageInfo(
                 symbol: "wifi.exclamationmark",
                 title: L10n.text(.usageUnavailableTitle),
                 message: L10n.text(.usageUnavailableMessage),
-                tint: Color(red: 0.96, green: 0.64, blue: 0.16)
+                tint: QuotaPalette.staleDot
             )
         case .ready:
             return nil
@@ -160,6 +166,7 @@ struct PopoverFooter: View {
 struct CursorPoolContentView: View {
     var model: PoolPanelModel
     var percent: Double?
+    var mode: PercentDisplayMode = .used
     var showExpiry: Bool = true
     var showStale: Bool = true
 
@@ -177,8 +184,8 @@ struct CursorPoolContentView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.percentText)
                         .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(QuotaTheme.usedColor(percent: percent))
-                    Text(L10n.text(.periodUsed))
+                        .foregroundStyle(QuotaPercentStyle.color(usedPercent: percent, mode: mode))
+                    Text(QuotaPercent.periodCaption(mode: mode))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -192,10 +199,10 @@ struct CursorPoolContentView: View {
                 }
             }
 
-            if let percent {
+            if let fraction = QuotaPercent.fraction(usedPercent: percent, mode: mode) {
                 QuotaMeterBar(
-                    fraction: percent / 100.0,
-                    gradient: QuotaTheme.usedGradient(percent: percent),
+                    fraction: fraction,
+                    gradient: QuotaPercentStyle.gradient(usedPercent: percent, mode: mode),
                     height: 7
                 )
             }
@@ -268,6 +275,7 @@ struct CursorPoolContentView: View {
 struct GrokBotContentView: View {
     var model: GrokPanelModel
     var percent: Double?
+    var mode: PercentDisplayMode = .used
     var showResetInline: Bool = true
     var showStale: Bool = true
 
@@ -277,8 +285,8 @@ struct GrokBotContentView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(model.percentText)
                         .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(QuotaTheme.usedColor(percent: percent))
-                    Text(L10n.text(.usedQuota))
+                        .foregroundStyle(QuotaPercentStyle.color(usedPercent: percent, mode: mode))
+                    Text(QuotaPercent.quotaCaption(mode: mode))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -289,10 +297,10 @@ struct GrokBotContentView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            if let percent {
+            if let fraction = QuotaPercent.fraction(usedPercent: percent, mode: mode) {
                 QuotaMeterBar(
-                    fraction: percent / 100.0,
-                    gradient: QuotaTheme.usedGradient(percent: percent),
+                    fraction: fraction,
+                    gradient: QuotaPercentStyle.gradient(usedPercent: percent, mode: mode),
                     height: 7
                 )
             }

@@ -9,6 +9,7 @@ import SwiftUI
 struct GPTMeterView: View {
     var display: GPTDisplay
     var now: Date
+    var mode: PercentDisplayMode = .used
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -20,15 +21,18 @@ struct GPTMeterView: View {
                     tint: info.tint
                 )
             } else if case .ready(let snapshot) = display {
-                ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { _, window in
+                ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { index, window in
+                    if index > 0 {
+                        Divider()
+                    }
                     VStack(alignment: .leading, spacing: 6) {
                         PoolHeaderBar(
                             code: window.code,
                             title: L10n.windowTitle(code: window.code, fallback: window.title),
-                            tint: QuotaTheme.usedColor(percent: window.usedPercent),
+                            tint: QuotaPercentStyle.color(usedPercent: window.usedPercent, mode: mode),
                             trailingText: L10n.providerName(snapshot.providerName)
                         )
-                        GPTWindowRows(window: window)
+                        GPTWindowRows(window: window, mode: mode)
                         if let reset = window.resetAt {
                             Text(L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: reset)))
                                 .font(.caption2)
