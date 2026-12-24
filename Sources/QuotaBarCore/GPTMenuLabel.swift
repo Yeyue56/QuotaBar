@@ -27,6 +27,30 @@ public enum GPTMenuLabel {
         return window.remainingText ?? "—"
     }
 
+    public static func windowLabel(
+        _ window: GPTWindow,
+        providerName: String,
+        mode: PercentDisplayMode = .used
+    ) -> StatusItemLabel {
+        let value = windowValue(window, mode: mode)
+        return StatusItemLabel(
+            abbreviation: window.code,
+            percentText: value,
+            accessibilityText: "\(providerName) \(window.code) \(value)"
+        )
+    }
+
+    public static var placeholderLabel: StatusItemLabel {
+        placeholder
+    }
+
+    private static func windowValue(_ window: GPTWindow, mode: PercentDisplayMode) -> String {
+        if let used = window.usedPercent {
+            return QuotaPercent.format(usedPercent: used, mode: mode)
+        }
+        return window.remainingText ?? "—"
+    }
+
     private static func item(_ snapshot: GPTSnapshot, mode: PercentDisplayMode) -> StatusItemLabel {
         let value = menuValue(for: snapshot, mode: mode)
         let name = snapshot.providerName

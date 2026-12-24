@@ -11,6 +11,7 @@ struct GPTConsoleSection: View {
     var isRefreshing: Bool
     var now: Date
     var mode: PercentDisplayMode = .used
+    var visibility: MenuBarVisibilityPreference
     var refresh: () -> Void
 
     var body: some View {
@@ -39,13 +40,17 @@ struct GPTConsoleSection: View {
                 value: snapshot.stale ? L10n.text(.stale) : L10n.text(.updated)
             )
         }
-        ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { _, window in
+        let keys = GPTWindowKey.keys(for: snapshot.windows)
+        ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { index, window in
+            let key = keys[index]
             QuotaCard {
-                PoolHeaderBar(
+                CardVisibilityHeader(
                     code: window.code,
                     title: L10n.windowTitle(code: window.code, fallback: window.title),
                     tint: QuotaPercentStyle.color(usedPercent: window.usedPercent, mode: mode),
-                    trailingText: window.resetAt.map { L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: $0)) }
+                    trailingText: window.resetAt.map { L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: $0)) },
+                    isShownInMenuBar: visibility.isVisible(key),
+                    onToggle: { visibility.setVisible($0, for: key) }
                 )
                 GPTWindowRows(window: window, mode: mode)
             }

@@ -22,6 +22,7 @@ public enum L10nKey: Sendable {
     case gptUnavailable, gptCannotShowTitle, gptQueryDisabled, gptCustomScript, gptUnrecognized
     case currentProvider, provider, credits, status, usedValue, balance, daily, window, gptNoData, noData, vendorPicker
     case percentModeLabel, percentModeUsed, percentModeRemaining, percentModeHelp
+    case menuBarShownHelp, menuBarHiddenHelp, menuBarToggleLabel, allHiddenTitle, allHiddenMessage
 }
 
 public enum L10n {

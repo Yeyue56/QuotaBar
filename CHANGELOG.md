@@ -4,6 +4,19 @@
 
 记录每个版本面向用户的变更。版本号遵循语义化版本（`X.Y.Z`），以 `Support/Info.plist` 为唯一来源。
 
+## [0.5.0] - 2026-12-24
+
+### 新增
+
+- 控制台每个厂商（Cursor、Antigravity、GPT）的每张用量卡片右上角新增系统原生样式的迷你滑动开关（默认开启），用于单独控制是否将该项显示在顶部状态栏并持久化到 `quotabar.hiddenMenuBarItems`；全部关闭时状态栏自动收敛为一枚紧凑的系统模板仪表盘图标，点击即可重新打开控制台。
+- 状态栏新增耗尽自适应刷新倒计时：当某项已用达到 99.5% 或剩余不足 0.5%（含更长周期如周配额耗尽阻塞 5 小时窗口）且存在有效刷新时间时，状态栏下行自动替换为紧凑倒计时（`*d*h`、`*d`、`*h*m`、`*h` 或 `*m`）；仅短周期耗尽时取有效未来刷新中最快的一次，并支持定时自动递减与过期回退保护。
+- GPT 菜单栏支持按当前供应商启用的窗口卡片（如 `5H`、`WK`、`BAL`）逐项展示，并针对 6 字符倒计时与币种余额自动放宽状态项宽度。
+- 补齐上述开关提示、无障碍读数与全隐藏兜底文案的四语（简体中文、繁體中文、English、日本語）支持。
+
+### 改进
+
+- 抽离 `MenuBarStatusViews`，进一步精简 `MenuBarController` 与 `AppModel` 职责，并在隐藏某项时自动清理对应悬停面板相位。
+
 ## [0.4.0] - 2026-12-24
 
 ### 新增
@@ -61,6 +74,19 @@
 ## English
 
 Notable user-facing changes by version. Versions follow Semantic Versioning (`X.Y.Z`), with `Support/Info.plist` as the single source of truth.
+
+## [0.5.0] - 2026-12-24
+
+### Added
+
+- Native mini switches at the top-right corner of every usage card across Cursor, Antigravity, and GPT (on by default, persisted in `quotabar.hiddenMenuBarItems`) to control which items appear in the menu bar; when every card for the active vendor is switched off, the menu bar falls back to a compact template gauge icon that reopens the console on click.
+- Adaptive menu-bar reset countdowns (`*d*h`, `*d`, `*h*m`, `*h`, or `*m`) when a quota reaches at least 99.5% used or at most 0.5% remaining, including multi-window rules where an exhausted weekly cap blocks shorter windows and where only a depleted shorter window displays the earliest upcoming reset, with automatic timer updates and stale-timestamp fallback.
+- Per-window GPT menu-bar items (`5H`, `WK`, `BAL`, etc.) with adaptive slot width for 6-character countdowns and currency balances.
+- Four-language localization (`zh-Hans`, `zh-Hant`, `en`, `ja`) for toggle tooltips, accessibility labels, and the all-hidden fallback prompt.
+
+### Changed
+
+- Extracted `MenuBarStatusViews` to slim `MenuBarController` and `AppModel` and prune hover state cleanly whenever an item is hidden.
 
 ## [0.4.0] - 2026-12-24
 

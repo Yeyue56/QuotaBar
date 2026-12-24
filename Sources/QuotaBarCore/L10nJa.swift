@@ -97,6 +97,11 @@ enum L10nJa {
         case .percentModeUsed: return "使用済み"
         case .percentModeRemaining: return "残り"
         case .percentModeHelp: return "メニューバー、パネル、コンソールの主なクォータ割合を使用済みと残りで切り替えます"
+        case .menuBarShownHelp: return "メニューバーに表示中。クリックして非表示にします"
+        case .menuBarHiddenHelp: return "メニューバーから非表示です。クリックして表示します"
+        case .menuBarToggleLabel: return "%@ をメニューバーに表示"
+        case .allHiddenTitle: return "メニューバーの項目は非表示です"
+        case .allHiddenMessage: return "現在のサービスのカードはすべてオフです。このアイコンをクリックするかコンソールを開くと、表示を戻せます。"
         }
     }
 }

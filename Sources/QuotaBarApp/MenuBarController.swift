@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 final class MenuBarController: NSObject {
     private let model: AppModel
-    private var entries: [Meter: StatusEntry] = [:]
+    private var entries: [MenuBarSlotKind: StatusEntry] = [:]
     private let panel = NSPanel(
         contentRect: NSRect(x: 0, y: 0, width: 320, height: 180),
         styleMask: [.borderless, .nonactivatingPanel],
@@ -15,15 +15,15 @@ final class MenuBarController: NSObject {
     private let clock = HoverClock()
     private let hosting: NSHostingView<MeterHoverRoot>
     private let console = ConsoleController()
-    private var shownVendor: VendorID?
+    private var shownLayout: [SlotLayoutKey] = []
     private var outsideMonitor: Any?
     private var tickWork: DispatchWorkItem?
-    private var visibleMeter: Meter?
+    private var visibleSlot: MenuBarSlotKind?
 
     init(model: AppModel) {
         self.model = model
         self.hosting = NSHostingView(rootView: MeterHoverRoot(
-            meter: .cursorModels,
+            slot: .meter(.cursorModels),
             cursor: .signedOut,
             antigravity: .signedOut,
             gpt: .signedOut,
@@ -32,26 +32,25 @@ final class MenuBarController: NSObject {
         ))
         super.init()
         configurePanel()
-        rebuild(vendor: model.vendor)
         model.onChange = { [weak self] in self?.sync() }
         sync()
     }
 
-    /// 切换厂商时整组重建。后创建的状态项靠左，阅读顺序保持从左到右。
-    private func rebuild(vendor: VendorID) {
+    /// 切换厂商或可见项变化时按槽位整组重建。后创建的状态项靠左，阅读顺序保持从左到右。
+    private func rebuild(slots: [MenuBarSlot]) {
         for entry in entries.values {
             NSStatusBar.system.removeStatusItem(entry.item)
         }
         entries.removeAll()
-        for meter in MeterOrder.creationOrder(for: vendor) {
-            entries[meter] = makeEntry(meter)
+        for slot in slots.reversed() {
+            entries[slot.kind] = makeEntry(slot)
         }
-        shownVendor = vendor
+        shownLayout = slots.map { SlotLayoutKey(kind: $0.kind, width: $0.width) }
     }
 
     @objc private func openConsole() {
-        if let visibleMeter {
-            model.send(visibleMeter, .clickOutside)
+        if let visibleSlot {
+            model.send(visibleSlot, .clickOutside)
         }
         console.show(model: model)
     }
@@ -92,40 +91,65 @@ final class MenuBarController: NSObject {
         panel.contentView = effect
     }
 
-    private func makeEntry(_ meter: Meter) -> StatusEntry {
-        let item = NSStatusBar.system.statusItem(withLength: meter == .claudeGPTModels ? 56 : 42)
+    private func makeEntry(_ slot: MenuBarSlot) -> StatusEntry {
+        let width = CGFloat(slot.width)
+        let item = NSStatusBar.system.statusItem(withLength: width)
         let button = item.button
         button?.title = ""
-        let view = TwoLineStatusView(frame: button?.bounds ?? NSRect(x: 0, y: 0, width: 42, height: 22))
-        view.autoresizingMask = [.width, .height]
-        view.onEntered = { [weak self] in self?.model.send(meter, .pointerEnteredItem(Date())) }
-        view.onExited = { [weak self] in self?.model.send(meter, .pointerExitedItem(Date())) }
-        view.onClick = { [weak self] in self?.model.send(meter, .clickItem) }
-        button?.addSubview(view)
+        let frame = button?.bounds ?? NSRect(x: 0, y: 0, width: width, height: 22)
+        let tracking: StatusButtonTrackingView
+        let twoLine: TwoLineStatusView?
+        if slot.kind == .hiddenFallback {
+            button?.image = MenuBarStatusIcon.fallbackImage()
+            button?.imagePosition = .imageOnly
+            tracking = StatusButtonTrackingView(frame: frame)
+            twoLine = nil
+        } else {
+            button?.image = nil
+            let view = TwoLineStatusView(frame: frame)
+            tracking = view
+            twoLine = view
+        }
+        tracking.autoresizingMask = [.width, .height]
+        tracking.onEntered = { [weak self] in self?.model.send(slot.kind, .pointerEnteredItem(Date())) }
+        tracking.onExited = { [weak self] in self?.model.send(slot.kind, .pointerExitedItem(Date())) }
+        tracking.onClick = { [weak self] in
+            guard let self else { return }
+            if slot.kind == .hiddenFallback {
+                self.openConsole()
+            } else {
+                self.model.send(slot.kind, .clickItem)
+            }
+        }
+        button?.addSubview(tracking)
         // 单击由按钮动作发出。子视图若参与命中测试，会挡住这个动作。
-        button?.target = view
-        button?.action = #selector(TwoLineStatusView.statusClicked(_:))
+        button?.target = tracking
+        button?.action = #selector(StatusButtonTrackingView.statusClicked(_:))
         button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        return StatusEntry(meter: meter, item: item, view: view)
+        return StatusEntry(item: item, twoLine: twoLine)
     }
 
     private func sync() {
-        if shownVendor != model.vendor {
-            rebuild(vendor: model.vendor)
+        let slots = model.slots()
+        let layout = slots.map { SlotLayoutKey(kind: $0.kind, width: $0.width) }
+        if shownLayout != layout {
+            rebuild(slots: slots)
+            model.prunePhases(keeping: slots.map(\.kind))
         }
-        let labels = model.labels()
-        let order = MeterOrder.visualOrder(for: model.vendor)
-        for (index, meter) in order.enumerated() {
-            guard let entry = entries[meter] else { continue }
-            entry.view.abbreviation = labels[index].abbreviation
-            entry.view.percentText = labels[index].percentText
-            entry.item.button?.setAccessibilityLabel(labels[index].accessibilityText)
-            entry.view.needsDisplay = true
+        for slot in slots {
+            guard let entry = entries[slot.kind] else { continue }
+            if let twoLine = entry.twoLine {
+                twoLine.abbreviation = slot.label.abbreviation
+                twoLine.percentText = slot.label.percentText
+                twoLine.needsDisplay = true
+            }
+            entry.item.button?.setAccessibilityLabel(slot.label.accessibilityText)
         }
-        let shown = order.first { model.phases[$0]?.showsPanel == true }
+        let kinds = slots.map(\.kind)
+        let shown = kinds.first { model.phases[$0]?.showsPanel == true }
         if let shown, let entry = entries[shown], let button = entry.item.button {
             hosting.rootView = MeterHoverRoot(
-                meter: shown,
+                slot: shown,
                 cursor: model.display,
                 antigravity: model.antigravity,
                 gpt: model.gpt,
@@ -139,9 +163,11 @@ final class MenuBarController: NSObject {
                 panel.orderFrontRegardless()
             }
             installOutsideMonitor()
-            if visibleMeter != shown {
-                visibleMeter = shown
-                Task { await model.refresh(reason: .panelOpened) }
+            if visibleSlot != shown {
+                visibleSlot = shown
+                if shown != .hiddenFallback {
+                    Task { await model.refresh(reason: .panelOpened) }
+                }
             }
             scheduleTick(for: shown)
         } else if panel.isVisible {
@@ -149,12 +175,12 @@ final class MenuBarController: NSObject {
             panel.orderOut(nil)
             NameTooltipController.shared.hide()
             removeOutsideMonitor()
-            visibleMeter = nil
+            visibleSlot = nil
         }
         // pendingShow 还不显示面板，但仍要排 tick，否则 0.18 秒后不会进入 preview。
         if shown == nil {
-            let waiting = order.first { meter in
-                if case .pendingShow = model.phases[meter] { return true }
+            let waiting = kinds.first { kind in
+                if case .pendingShow = model.phases[kind] { return true }
                 return false
             }
             if let waiting {
@@ -163,10 +189,10 @@ final class MenuBarController: NSObject {
         }
     }
 
-    private func scheduleTick(for meter: Meter) {
+    private func scheduleTick(for slot: MenuBarSlotKind) {
         tickWork?.cancel()
         let delay: TimeInterval?
-        switch model.phases[meter] {
+        switch model.phases[slot] {
         case .pendingShow(let since):
             delay = HoverTiming.showDelay - Date().timeIntervalSince(since)
         case .pendingHide(let since):
@@ -176,7 +202,7 @@ final class MenuBarController: NSObject {
         }
         guard let delay else { return }
         let work = DispatchWorkItem { [weak self] in
-            self?.model.send(meter, .tick(Date()))
+            self?.model.send(slot, .tick(Date()))
         }
         tickWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + max(delay, 0), execute: work)
@@ -222,80 +248,33 @@ final class MenuBarController: NSObject {
             }
         }
         if panel.isVisible, panel.frame.contains(mouse) { return }
-        if let visibleMeter {
-            model.send(visibleMeter, .clickOutside)
+        if let visibleSlot {
+            model.send(visibleSlot, .clickOutside)
         }
     }
 
     /// NSTrackingArea 按选择子回调 owner。此类不是 NSResponder，不能使用 override。
-    /// 选择子必须是 mouseEntered: / mouseExited:，否则进入和离开面板的事件不会进入 MeterFocus。
+    /// 选择子必须是 mouseEntered: / mouseExited:，否则进入和离开面板的事件不会进入 SlotFocus。
     @objc(mouseEntered:)
     func mouseEntered(with event: NSEvent) {
-        guard let visibleMeter else { return }
-        model.send(visibleMeter, .pointerEnteredPanel(Date()))
+        guard let visibleSlot else { return }
+        model.send(visibleSlot, .pointerEnteredPanel(Date()))
     }
 
     @objc(mouseExited:)
     func mouseExited(with event: NSEvent) {
         NameTooltipController.shared.hide()
-        guard let visibleMeter else { return }
-        model.send(visibleMeter, .pointerExitedPanel(Date()))
+        guard let visibleSlot else { return }
+        model.send(visibleSlot, .pointerExitedPanel(Date()))
     }
+}
+
+private struct SlotLayoutKey: Equatable {
+    var kind: MenuBarSlotKind
+    var width: Double
 }
 
 private struct StatusEntry {
-    var meter: Meter
     var item: NSStatusItem
-    var view: TwoLineStatusView
-}
-
-/// 上行简拼，下行百分比。按钮 title 保持空白，避免和自定义视图并排。
-private final class TwoLineStatusView: NSView {
-    var abbreviation = "CM"
-    var percentText = "—"
-    var onEntered: () -> Void = {}
-    var onExited: () -> Void = {}
-    var onClick: () -> Void = {}
-
-    override var isOpaque: Bool { false }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let abbreviationFont = NSFont.systemFont(ofSize: 9, weight: .medium)
-        let percentFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .medium)
-        let color = NSColor.labelColor
-        let abbreviationAttributes: [NSAttributedString.Key: Any] = [.font: abbreviationFont, .foregroundColor: color]
-        let percentAttributes: [NSAttributedString.Key: Any] = [.font: percentFont, .foregroundColor: color]
-        let abbreviationSize = (abbreviation as NSString).size(withAttributes: abbreviationAttributes)
-        let percentSize = (percentText as NSString).size(withAttributes: percentAttributes)
-        let total = abbreviationSize.height + percentSize.height
-        var y = (bounds.height - total) / 2
-        let percentRect = NSRect(x: (bounds.width - percentSize.width) / 2, y: y, width: percentSize.width, height: percentSize.height)
-        (percentText as NSString).draw(in: percentRect, withAttributes: percentAttributes)
-        y += percentSize.height
-        let abbreviationRect = NSRect(x: (bounds.width - abbreviationSize.width) / 2, y: y, width: abbreviationSize.width, height: abbreviationSize.height)
-        (abbreviation as NSString).draw(in: abbreviationRect, withAttributes: abbreviationAttributes)
-    }
-
-    /// 绘制层不接收点击，让 NSStatusBarButton 自己成为命中目标。
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        guard let button = superview as? NSStatusBarButton else { return }
-        let alreadyInstalled = button.trackingAreas.contains { $0.owner as AnyObject === self }
-        guard !alreadyInstalled else { return }
-        // 跟踪区必须挂在状态项按钮上。挂在子视图上时，菜单栏窗口不会送来进入和离开事件。
-        button.addTrackingArea(NSTrackingArea(
-            rect: button.bounds,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self,
-            userInfo: nil
-        ))
-    }
-
-    override func mouseEntered(with event: NSEvent) { onEntered() }
-    override func mouseExited(with event: NSEvent) { onExited() }
-
-    @objc func statusClicked(_ sender: Any?) { onClick() }
+    var twoLine: TwoLineStatusView?
 }

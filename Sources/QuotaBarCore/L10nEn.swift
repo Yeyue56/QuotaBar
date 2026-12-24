@@ -97,6 +97,11 @@ enum L10nEn {
         case .percentModeUsed: return "Used"
         case .percentModeRemaining: return "Remaining"
         case .percentModeHelp: return "Switch main quota percentages in the menu bar, panels, and console between used and remaining"
+        case .menuBarShownHelp: return "Shown in the menu bar. Click to hide."
+        case .menuBarHiddenHelp: return "Hidden from the menu bar. Click to show."
+        case .menuBarToggleLabel: return "Show %@ in menu bar"
+        case .allHiddenTitle: return "Menu-bar items are hidden"
+        case .allHiddenMessage: return "All cards for this vendor are switched off. Click this icon or open the console to show items in the menu bar again."
         }
     }
 }

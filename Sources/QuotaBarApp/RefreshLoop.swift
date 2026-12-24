@@ -20,6 +20,7 @@ final class RefreshLoop {
                 let wait = self.model.timerInterval()
                 try? await Task.sleep(for: .seconds(wait))
                 await self.model.refresh(reason: .timer)
+                self.model.tickMenuBar()
             }
         }
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(

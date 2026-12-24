@@ -10,6 +10,7 @@ struct GPTMeterView: View {
     var display: GPTDisplay
     var now: Date
     var mode: PercentDisplayMode = .used
+    var windowIndex: Int? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -21,7 +22,8 @@ struct GPTMeterView: View {
                     tint: info.tint
                 )
             } else if case .ready(let snapshot) = display {
-                ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { index, window in
+                let windows = displayedWindows(from: snapshot)
+                ForEach(Array(windows.enumerated()), id: \.offset) { index, window in
                     if index > 0 {
                         Divider()
                     }
@@ -45,5 +47,12 @@ struct GPTMeterView: View {
         }
         .padding(14)
         .frame(width: 320, alignment: .leading)
+    }
+
+    private func displayedWindows(from snapshot: GPTSnapshot) -> [GPTWindow] {
+        if let windowIndex, snapshot.windows.indices.contains(windowIndex) {
+            return [snapshot.windows[windowIndex]]
+        }
+        return snapshot.windows
     }
 }
