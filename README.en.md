@@ -28,7 +28,7 @@ The shared console header shows the sync time, the language button, and Refresh 
 
 ![Cursor console](docs/screenshots/cursor-console.png)
 
-Each pool card puts the period used percentage and its bar on the left, and the period tokens on the right. Under the bar, the left side is today’s share of the period tokens and the right side is today’s tokens. Below that is the model distribution and the model count. Each row has a color dot, the model name, a share bar, the share, and the tokens. A name that does not fit is truncated. Hovering it shows the full name. The share and the token count stay in separate columns, including when the share is `100.0%`.
+Each pool card puts the period main quota percentage (“本期已用额度” by default, or “本期剩余额度” when switched as shown) and its bar on the left, and the period tokens on the right. Under the bar, the left side is today’s share of the period tokens and the right side is today’s tokens. Below that is the model distribution and the model count. Each row has a color dot, the model name, a share bar, the share, and the tokens. A name that does not fit is truncated. Hovering it shows the full name. The share and the token count stay in separate columns, including when the share is `100.0%`.
 
 ![Full model name on hover in the console](docs/screenshots/model-name-tooltip.png)
 
@@ -40,7 +40,7 @@ Hovering OM opens Other Models. The layout matches CM. A model is classified as 
 
 ![Other Models panel](docs/screenshots/other-models.png)
 
-Hovering GB opens Grok Bot. The time until the next reset is on the right of the title. At one day or more, it shows days and hours. Below one day, it shows hours and minutes, followed by “后重置”. The card shows the used percentage and a bar. It has no model rows.
+Hovering GB opens Grok Bot. The time until the next reset is on the right of the title. At one day or more, it shows days and hours. Below one day, it shows hours and minutes, followed by “后重置”. The card shows the main quota percentage (used or remaining) and a bar. It has no model rows.
 
 ![Grok Bot panel](docs/screenshots/grok-bot.png)
 
@@ -52,9 +52,9 @@ The console again starts with three tiles. Period tokens are the local conversat
 
 ![Antigravity console](docs/screenshots/antigravity-console.png)
 
-A GM or CGM card shows the 5-hour used percentage and the weekly tokens, then the 5-hour remainder and reset, then the weekly remainder and reset. When the 5-hour window is still full and has no reset time, the reset position says “未开始计时”. Below that, “本周模型用量” lists each model that has usage, its share of that pool’s weekly tokens, and the token count. Models without usage are omitted. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
+A GM or CGM card first shows the 5-hour main quota percentage (“5 小时已用” by default, or “5 小时剩余” when switched as shown) and the weekly tokens, then the 5-hour remainder and reset, then the weekly remainder and reset. When the 5-hour window is still full and has no reset time, the reset position says “未开始计时”. Below that, “本周模型用量” lists each model that has usage, its share of that pool’s weekly tokens, and the token count. Models without usage are omitted. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
 
-Hovering GM or CGM uses the same figures as the matching console card. The login source is on the right of the title. The app only reads that login. It does not write tokens back to the desktop app or the IDE. The pinned console footer reminds you that hovering a menu-bar item previews that pool on the left and displays the app version (`vX.Y.Z`, with the full build number on hover) on the right.
+Hovering GM or CGM uses the same figures as the matching console card. The login source is on the right of the title, and the footer shows the update time alongside the console settings icon. The app only reads that login. It does not write tokens back to the desktop app or the IDE. The pinned console footer reminds you that hovering a menu-bar item previews that pool on the left and displays the app version (`vX.Y.Z`, with the full build number on hover) on the right.
 
 ![Gemini Models panel](docs/screenshots/antigravity-gm.png)
 
