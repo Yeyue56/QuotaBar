@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-A macOS menu bar app. The menu bar shows only the usage items for the selected vendor. Hover an item to open its preview. When the panel shows an update time, the settings icon sits on the right of that line. When it does not, the icon sits at the card’s top-right. Clicking it opens the console. The console switches between Cursor, Antigravity, and GPT and includes a language button beside Refresh, plus the manual refresh button. The language button opens its list below itself, offering 简体中文, 繁體中文, English, and 日本語. The choice is remembered. With no saved choice, the app follows the system language: Traditional Chinese for zh-Hant, zh-TW, zh-HK, and zh-MO; Simplified Chinese for other Chinese; Japanese or English for those systems; Simplified Chinese otherwise. Refresh re-checks the local login session and usage for the active vendor immediately. The menu bar items follow the selected vendor. Cursor is the default. Menu-bar abbreviations, product names, and usage numbers do not change with the language. Quoted interface sentences below are the Simplified Chinese wording. The top line of each usage item is the abbreviation, and the bottom line is the usage percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
+A macOS menu bar app. The menu bar shows only the usage items for the selected vendor. Hover an item to open its preview. When the panel shows an update time, the settings icon sits on the right of that line. When it does not, the icon sits at the card’s top-right. Clicking it opens the console. The shared console header switches between Cursor, Antigravity, and GPT, includes a language button beside Refresh, and provides a shared percentage display toggle for all three vendors. The language button opens its list below itself, offering 简体中文, 繁體中文, English, and 日本語. The choice is remembered. With no saved choice, the app follows the system language: Traditional Chinese for zh-Hant, zh-TW, zh-HK, and zh-MO; Simplified Chinese for other Chinese; Japanese or English for those systems; Simplified Chinese otherwise. The percentage toggle switches between used percentage (default) and remaining percentage and persists the selection. Switching once immediately updates the main quota percentages, progress bars, color scales, and captions across the menu bar, hover panels, and console for Cursor, Antigravity, and GPT, while keeping consumption breakdown ratios such as model usage distribution and today’s token share unchanged. Refresh re-checks the local login session and usage for the active vendor immediately. The menu bar items follow the selected vendor. Cursor is the default. Menu-bar abbreviations, product names, and usage numbers do not change with the language. Quoted interface sentences below are the Simplified Chinese wording. The top line of each usage item is the abbreviation, and the bottom line is the main quota percentage. Percentages whose absolute value is at least 10 keep one decimal place; smaller values keep two.
 
 ## GPT and Claude
 
@@ -14,17 +14,17 @@ GPT is the GPT section in the console. It covers official Codex usage and a Code
 
 Installers are attached to [Releases](https://github.com/Yeyue56/QuotaBar/releases). Cloning the repository is not required. Pushing a `vX.Y.Z` tag that matches `CFBundleShortVersionString` in `Support/Info.plist` builds that commit and uploads `QuotaBar-X.Y.Z-<architecture>.zip` together with a `.sha256` file of the same name. The tagged commit must already be on `main`.
 
-The source version is 0.3.1. The release to download is [v0.3.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.3.1), asset `QuotaBar-0.3.1-arm64.zip`.
+The source version is 0.4.0 (see [CHANGELOG.md](CHANGELOG.md)). The release to download is [v0.4.0](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.4.0), asset `QuotaBar-0.4.0-arm64.zip`.
 
 Unzip the download to get the app bundle (`QuotaBar.app` when built from source). A published build has no Developer ID signature and is not notarized by Apple. The first time you open it, Control-click the app in Finder and choose Open. On macOS 26 or later, allow QuotaBar under System Settings → Menu Bar. The app does not appear in the Dock. Cursor must be installed and signed in before its usage can be shown. Antigravity usage reads the Antigravity desktop app login first, and the Antigravity IDE login when the desktop app is not signed in. GPT usage needs a local Codex login, or a Codex provider enabled in CC Switch.
 
 ## Interface
 
-With Cursor selected, CM, OM, and GB appear from left to right. The menu-bar percentage is the current period’s used percentage.
+With Cursor selected, CM, OM, and GB appear from left to right. The menu-bar percentage is the current period’s main quota percentage (used by default, or remaining when switched in the console header).
 
 ![CM, OM, and GB in the menu bar](docs/screenshots/menu-bar.png)
 
-The console shows the sync time, the language button, and Refresh at the top, then a segmented control for Cursor, Antigravity, and GPT. Cursor mode starts with three tiles: period tokens, today’s tokens, and the plan cycle. At one day or more, the cycle shows days and hours. Below one day, it shows hours and minutes, followed by “后过期”. When the period has ended, the tile is “套餐已过期”. With no cycle end, the tile is “—”.
+The shared console header shows the sync time, the language button, and Refresh at the top, followed by the segmented control for Cursor, Antigravity, and GPT and the shared percentage display toggle (used / remaining). Cursor mode starts with three tiles: period tokens, today’s tokens, and the plan cycle. At one day or more, the cycle shows days and hours. Below one day, it shows hours and minutes, followed by “后过期”. When the period has ended, the tile is “套餐已过期”. With no cycle end, the tile is “—”.
 
 ![Cursor console](docs/screenshots/cursor-console.png)
 
@@ -44,7 +44,7 @@ Hovering GB opens Grok Bot. The time until the next reset is on the right of the
 
 ![Grok Bot panel](docs/screenshots/grok-bot.png)
 
-With Antigravity selected, GM and CGM appear from left to right. The menu-bar percentage is the 5-hour window’s used percentage.
+With Antigravity selected, GM and CGM appear from left to right. The menu-bar percentage is the 5-hour window’s main quota percentage (used by default, or remaining when switched).
 
 ![GM and CGM in the menu bar](docs/screenshots/menu-bar-antigravity.png)
 
@@ -54,13 +54,13 @@ The console again starts with three tiles. Period tokens are the local conversat
 
 A GM or CGM card shows the 5-hour used percentage and the weekly tokens, then the 5-hour remainder and reset, then the weekly remainder and reset. When the 5-hour window is still full and has no reset time, the reset position says “未开始计时”. Below that, “本周模型用量” lists each model that has usage, its share of that pool’s weekly tokens, and the token count. Models without usage are omitted. A model whose name contains `gemini`, ignoring case, goes to GM. Every other model goes to CGM. A window is classified by the duration or name in the response. The time remaining until reset is not used to guess the window.
 
-Hovering GM or CGM uses the same figures as the matching console card. The login source is on the right of the title. The app only reads that login. It does not write tokens back to the desktop app or the IDE. The console footer says that hovering a menu-bar item previews that pool.
+Hovering GM or CGM uses the same figures as the matching console card. The login source is on the right of the title. The app only reads that login. It does not write tokens back to the desktop app or the IDE. The pinned console footer reminds you that hovering a menu-bar item previews that pool on the left and displays the app version (`vX.Y.Z`, with the full build number on hover) on the right.
 
 ![Gemini Models panel](docs/screenshots/antigravity-gm.png)
 
 ![Claude and GPT panel](docs/screenshots/antigravity-cgm.png)
 
-With GPT selected, the menu bar shows one item. When a window has a used percentage, the top line is `5H` or `WK` and the bottom line is that percentage. A balance-only response shows the balance on the bottom line, with third-party balances kept to two decimal places. When the current CC Switch Codex provider has not enabled usage query, the menu item shows “—” and the console says to turn on “配置用量查询” before remaining quota can appear. After the user switches providers, the menu bar and console show the new provider.
+With GPT selected, the menu bar shows one item. When a window has a percentage, the top line is `5H` or `WK` and the bottom line follows the shared percentage mode (used by default, or remaining when switched), updating the window card’s main percentage, bar, and color scale in both the hover panel and console. A balance-only response continues to show the balance on the bottom line, with third-party balances kept to two decimal places. When the current CC Switch Codex provider has not enabled usage query, the menu item shows “—” and the console says to turn on “配置用量查询” before remaining quota can appear. After the user switches providers, the menu bar and console show the new provider.
 
 ## Requirements
 
@@ -83,7 +83,7 @@ open QuotaBar.app
 
 `scripts/package-app.sh` writes `QuotaBar.app` at the repository root and ad-hoc signs the whole bundle. The executable is `QuotaBar.app/Contents/MacOS/QuotaBarApp`. The bundle is built for the architecture of the machine running the script. The repository does not store the app bundle or zip.
 
-Every push to every branch, and every pull request, runs the credential scan and `swift test`. Those checks have no keychain and no live login. The app is packaged only after a push to `main` passes both checks. That package is ad-hoc signed as a whole, has no Developer ID signature, is kept for 90 days as an Actions artifact, and is not attached to a Release. A job can run for up to six hours, which is the GitHub-hosted runner limit. A `vX.Y.Z` tag runs the release workflow that publishes the installer. See [CONTRIBUTING.md](CONTRIBUTING.md), [docs/conventions.md](docs/conventions.md), and [SECURITY.md](SECURITY.md).
+Every push to every branch, and every pull request, runs the credential scan and `swift test`. Those checks have no keychain and no live login. The app is packaged only after a push to `main` passes both checks. That package is ad-hoc signed as a whole, has no Developer ID signature, is kept for 90 days as an Actions artifact, and is not attached to a Release. A job can run for up to six hours, which is the GitHub-hosted runner limit. A `vX.Y.Z` tag runs the release workflow that publishes the installer. See [CONTRIBUTING.md](CONTRIBUTING.md), [CHANGELOG.md](CHANGELOG.md), [docs/conventions.md](docs/conventions.md), and [SECURITY.md](SECURITY.md).
 
 ## Data source
 

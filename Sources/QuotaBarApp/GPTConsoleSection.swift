@@ -10,6 +10,7 @@ struct GPTConsoleSection: View {
     var display: GPTDisplay
     var isRefreshing: Bool
     var now: Date
+    var mode: PercentDisplayMode = .used
     var refresh: () -> Void
 
     var body: some View {
@@ -43,10 +44,10 @@ struct GPTConsoleSection: View {
                 PoolHeaderBar(
                     code: window.code,
                     title: L10n.windowTitle(code: window.code, fallback: window.title),
-                    tint: QuotaTheme.usedColor(percent: window.usedPercent),
+                    tint: QuotaPercentStyle.color(usedPercent: window.usedPercent, mode: mode),
                     trailingText: window.resetAt.map { L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: $0)) }
                 )
-                GPTWindowRows(window: window)
+                GPTWindowRows(window: window, mode: mode)
             }
         }
     }
@@ -54,19 +55,42 @@ struct GPTConsoleSection: View {
 
 struct GPTWindowRows: View {
     var window: GPTWindow
+    var mode: PercentDisplayMode = .used
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let used = window.usedPercent {
+            if let fraction = QuotaPercent.fraction(usedPercent: window.usedPercent, mode: mode) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(QuotaPercent.format(usedPercent: window.usedPercent, mode: mode))
+                        .font(.system(size: 20, weight: .semibold, design: .rounded).monospacedDigit())
+                        .foregroundStyle(QuotaPercentStyle.color(usedPercent: window.usedPercent, mode: mode))
+                    Text(QuotaPercent.quotaCaption(mode: mode))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
                 QuotaMeterBar(
-                    fraction: min(1, max(0, used / 100)),
-                    gradient: QuotaTheme.usedGradient(percent: used)
+                    fraction: fraction,
+                    gradient: QuotaPercentStyle.gradient(usedPercent: window.usedPercent, mode: mode)
                 )
             }
             HStack {
-                Text(L10n.format(.usedValue, window.usedText ?? "—"))
-                Spacer()
-                Text(L10n.format(.remainingValue, window.remainingText ?? "—"))
+                if window.usedPercent != nil, mode == .remaining {
+                    Text(L10n.format(.remainingValue, window.remainingText ?? "—"))
+                        .fontWeight(.medium)
+                        .foregroundStyle(.primary.opacity(0.82))
+                    Spacer()
+                    Text(L10n.format(.usedValue, window.usedText ?? "—"))
+                } else if window.usedPercent != nil {
+                    Text(L10n.format(.usedValue, window.usedText ?? "—"))
+                        .fontWeight(.medium)
+                        .foregroundStyle(.primary.opacity(0.82))
+                    Spacer()
+                    Text(L10n.format(.remainingValue, window.remainingText ?? "—"))
+                } else {
+                    Text(L10n.format(.usedValue, window.usedText ?? "—"))
+                    Spacer()
+                    Text(L10n.format(.remainingValue, window.remainingText ?? "—"))
+                }
             }
             .font(.caption.monospacedDigit())
             .foregroundStyle(.secondary)
@@ -101,11 +125,11 @@ enum GPTPanelMessage {
         case .signedOut:
             return card("person.crop.circle.badge.questionmark", L10n.text(.gptSignedOutTitle), display, .secondary)
         case .loginExpired:
-            return card("key.slash", L10n.text(.gptRejectedTitle), display, Color(red: 0.95, green: 0.35, blue: 0.35))
+            return card("key.slash", L10n.text(.gptRejectedTitle), display, QuotaPalette.offlineDot)
         case .unavailable:
-            return card("wifi.exclamationmark", L10n.text(.usageUnavailableTitle), display, Color(red: 0.96, green: 0.64, blue: 0.16))
+            return card("wifi.exclamationmark", L10n.text(.usageUnavailableTitle), display, QuotaPalette.staleDot)
         case .ready(let snapshot) where snapshot.notice != nil:
-            return card("questionmark.circle", L10n.text(.gptCannotShowTitle), display, Color(red: 0.96, green: 0.64, blue: 0.16))
+            return card("questionmark.circle", L10n.text(.gptCannotShowTitle), display, QuotaPalette.staleDot)
         case .ready:
             return nil
         }

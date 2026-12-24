@@ -9,91 +9,40 @@ import SwiftUI
  */
 
 enum QuotaTheme {
-    /// 已用比例色阶：低占用用柔和钢蓝，偏高转暖琥珀，临近耗尽转珊瑚红。
+    /// 已用比例色阶：低占用用柔和瓷蓝，偏高转暖赭琥珀，临近耗尽转绛陶红。
     static func usedColor(percent: Double?) -> Color {
         guard let percent, percent.isFinite else { return .secondary }
-        if percent >= 85 {
-            return Color(red: 0.88, green: 0.36, blue: 0.36)
-        }
-        if percent >= 60 {
-            return Color(red: 0.88, green: 0.60, blue: 0.20)
-        }
-        return Color(red: 0.24, green: 0.54, blue: 0.84)
+        if percent >= 85 { return QuotaPalette.criticalRed }
+        if percent >= 60 { return QuotaPalette.warningAmber }
+        return QuotaPalette.usedBlue
     }
 
-    /// 剩余比例色阶：高余量用柔和翠绿，中低余量转暖琥珀，即将耗尽转珊瑚红。
+    /// 剩余比例色阶：高余量用柔和青瓷绿，中低余量转暖赭琥珀，即将耗尽转绛陶红。
     static func remainingColor(fraction: Double?) -> Color {
         guard let fraction, fraction.isFinite else { return .secondary }
-        if fraction <= 0.15 {
-            return Color(red: 0.88, green: 0.36, blue: 0.36)
-        }
-        if fraction <= 0.40 {
-            return Color(red: 0.88, green: 0.60, blue: 0.20)
-        }
-        return Color(red: 0.20, green: 0.70, blue: 0.52)
+        if fraction <= 0.15 { return QuotaPalette.criticalRed }
+        if fraction <= 0.40 { return QuotaPalette.warningAmber }
+        return QuotaPalette.remainingGreen
     }
 
     static func usedGradient(percent: Double?) -> LinearGradient {
         guard let percent, percent.isFinite else {
-            return LinearGradient(colors: [.secondary.opacity(0.45), .secondary.opacity(0.45)], startPoint: .leading, endPoint: .trailing)
+            return LinearGradient(colors: [.secondary.opacity(0.40), .secondary.opacity(0.40)], startPoint: .leading, endPoint: .trailing)
         }
-        if percent >= 85 {
-            return LinearGradient(
-                colors: [Color(red: 0.90, green: 0.44, blue: 0.32), Color(red: 0.86, green: 0.30, blue: 0.36)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        }
-        if percent >= 60 {
-            return LinearGradient(
-                colors: [Color(red: 0.91, green: 0.69, blue: 0.26), Color(red: 0.87, green: 0.54, blue: 0.20)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        }
-        return LinearGradient(
-            colors: [Color(red: 0.25, green: 0.52, blue: 0.84), Color(red: 0.35, green: 0.63, blue: 0.88)],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
+        let colors = percent >= 85 ? QuotaPalette.criticalBar : (percent >= 60 ? QuotaPalette.warningBar : QuotaPalette.usedBar)
+        return LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
     }
 
     static func remainingGradient(fraction: Double?) -> LinearGradient {
         guard let fraction, fraction.isFinite else {
-            return LinearGradient(colors: [.secondary.opacity(0.45), .secondary.opacity(0.45)], startPoint: .leading, endPoint: .trailing)
+            return LinearGradient(colors: [.secondary.opacity(0.40), .secondary.opacity(0.40)], startPoint: .leading, endPoint: .trailing)
         }
-        if fraction <= 0.15 {
-            return LinearGradient(
-                colors: [Color(red: 0.90, green: 0.44, blue: 0.32), Color(red: 0.86, green: 0.30, blue: 0.36)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        }
-        if fraction <= 0.40 {
-            return LinearGradient(
-                colors: [Color(red: 0.91, green: 0.69, blue: 0.26), Color(red: 0.87, green: 0.54, blue: 0.20)],
-                startPoint: .leading,
-                endPoint: .trailing
-            )
-        }
-        return LinearGradient(
-            colors: [Color(red: 0.18, green: 0.66, blue: 0.49), Color(red: 0.28, green: 0.76, blue: 0.58)],
-            startPoint: .leading,
-            endPoint: .trailing
-        )
+        let colors = fraction <= 0.15 ? QuotaPalette.criticalBar : (fraction <= 0.40 ? QuotaPalette.warningBar : QuotaPalette.remainingBar)
+        return LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
     }
 
-    private static let modelPalette: [Color] = [
-        Color(red: 0.28, green: 0.56, blue: 0.85),
-        Color(red: 0.22, green: 0.69, blue: 0.54),
-        Color(red: 0.54, green: 0.46, blue: 0.86),
-        Color(red: 0.87, green: 0.58, blue: 0.24),
-        Color(red: 0.84, green: 0.42, blue: 0.58),
-        Color(red: 0.26, green: 0.66, blue: 0.72),
-    ]
-
     static func modelColor(at index: Int) -> Color {
-        modelPalette[index % modelPalette.count]
+        QuotaPalette.models[index % QuotaPalette.models.count]
     }
 
     static func syncTimeText(fetchedAt: Date, now: Date) -> String {
@@ -148,7 +97,7 @@ struct PoolHeaderBar: View {
                 .padding(.vertical, 2.5)
                 .background(
                     Capsule()
-                        .fill(tint.opacity(0.14))
+                        .fill(tint.opacity(0.13))
                 )
             Text(title)
                 .font(.subheadline.weight(.semibold))
@@ -180,7 +129,7 @@ struct QuotaMeterBar: View {
             let width = proxy.size.width
             ZStack(alignment: .leading) {
                 Capsule()
-                    .fill(Color.primary.opacity(0.10))
+                    .fill(Color.primary.opacity(0.09))
                 if clamped > 0 {
                     Capsule()
                         .fill(gradient)
@@ -233,9 +182,9 @@ struct ConnectionPill: View {
 
         var color: Color {
             switch self {
-            case .online: return Color(red: 0.16, green: 0.78, blue: 0.56)
-            case .stale: return Color(red: 0.96, green: 0.64, blue: 0.16)
-            case .offline: return Color(red: 0.95, green: 0.35, blue: 0.35)
+            case .online: return QuotaPalette.onlineDot
+            case .stale: return QuotaPalette.staleDot
+            case .offline: return QuotaPalette.offlineDot
             }
         }
     }
@@ -303,11 +252,11 @@ struct EmptyStateCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(tint.opacity(0.07))
+                .fill(tint.opacity(0.06))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(tint.opacity(0.18), lineWidth: 0.75)
+                .strokeBorder(tint.opacity(0.15), lineWidth: 0.75)
         )
     }
 }

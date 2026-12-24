@@ -36,6 +36,7 @@ enum L10nZhHant {
         case .todayTokens: return "今日總 Tokens"
         case .planCycle: return "方案週期"
         case .periodUsed: return "本期已用額度"
+        case .periodRemaining: return "本期剩餘額度"
         case .periodTokensShort: return "本期 Tokens"
         case .todayShare: return "今日 %@"
         case .todayMissing: return "今日 —"
@@ -44,7 +45,9 @@ enum L10nZhHant {
         case .modelCount: return "%d 個模型"
         case .noModelUsage: return "本週期暫無模型消耗"
         case .usedQuota: return "已用額度"
+        case .remainingQuota: return "剩餘額度"
         case .fiveHourUsed: return "5 小時已用"
+        case .fiveHourRemaining: return "5 小時剩餘"
         case .weeklyTokens: return "本週 Tokens"
         case .fiveHours: return "5 小時"
         case .weekly: return "每週"
@@ -90,6 +93,10 @@ enum L10nZhHant {
         case .gptNoData: return "GPT 無資料"
         case .noData: return "%@ 無資料"
         case .vendorPicker: return "廠商"
+        case .percentModeLabel: return "百分比顯示"
+        case .percentModeUsed: return "已用百分比"
+        case .percentModeRemaining: return "剩餘百分比"
+        case .percentModeHelp: return "切換選單列、懸浮視窗與主控台的主額度百分比為已用或剩餘"
         }
     }
 }

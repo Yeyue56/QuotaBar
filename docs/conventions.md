@@ -23,15 +23,15 @@ QuotaBar 用 Swift 6 编写，运行在 macOS 14 及以上。源码有两个产�
 - Cursor 登录与用量：`CursorSessionReader`、`CursorSafeStorage`、`CursorJSON`、`PeriodUsageClient`、`UsageParsers`、`UsageDisplay`、`MenuBarLabel`、`SnapshotStore`、`UsageSnapshot`
 - Antigravity：`AntigravitySession`、`AntigravityUsageClient`、`AntigravityHubClient`、`AntigravityLocalUsage`、`AntigravityQuota`、`AntigravitySummaryCopy`
 - GPT 与 CC Switch：`GPTSessionReader`、`GPTProviderConfig`、`GPTProviderJSON`、`GPTUsageClient`、`GPTQuotaParser`、`GPTModels`、`GPTMenuLabel`
-- 厂商与语言：`VendorSelection`、`HoverSession`、`AppLanguage`、`L10n`，以及 `L10nZhHans`、`L10nZhHant`、`L10nEn`、`L10nJa`
+- 厂商、语言与展示：`VendorSelection`、`PercentDisplayMode`、`AppVersion`、`HoverSession`、`AppLanguage`、`L10n`，以及 `L10nZhHans`、`L10nZhHant`、`L10nEn`、`L10nJa`
 
 ### App
 
 路径是 `Sources/QuotaBarApp/`。
 
 - 启动与刷新：`QuotaBarMain`、`AppModel`、`RefreshLoop`、`GPTRefresh`、`URLSessionHTTP`、`MenuBarController`
-- 悬浮窗与控制台：`UsagePanelView`、`ConsoleWindow`、`QuotaTheme`、`HoverConsoleButton`、`HoverClock`、`GPTMeterView`、`GPTConsoleSection`
-- 语言切换：`LanguagePreference`、`ConsoleLanguageMenu`、`LanguageChoiceList`、`LanguageChoiceRow`、`LanguageMenuController`
+- 悬浮窗与控制台：`UsagePanelView`、`ConsoleWindow`、`ConsoleFooterBar`、`QuotaTheme`、`QuotaPalette`、`QuotaPercentStyle`、`HoverConsoleButton`、`HoverClock`、`GPTMeterView`、`GPTConsoleSection`
+- 语言与展示切换：`LanguagePreference`、`ConsoleLanguageMenu`、`LanguageChoiceList`、`LanguageChoiceRow`、`LanguageMenuController`、`PercentModePreference`、`ConsolePercentModeControl`
 
 测试在 `Tests/QuotaBarCoreTests/`，只覆盖 Core。
 
@@ -56,6 +56,12 @@ QuotaBar 用 Swift 6 编写，运行在 macOS 14 及以上。源码有两个产�
 
 没有保存过选择时，系统语言对应到简体中文、繁体中文、英文或日文；其余情况使用简体中文。用户做出选择后，写入 `UserDefaults` 键 `quotabar.language`，值为 `zh-Hans`、`zh-Hant`、`en` 或 `ja`。菜单栏简拼、产品名和用量数字不随语言改变。语言菜单显示各语言的本名。
 
+## 百分比展示与版本号
+
+控制台顶部公共区的百分比展示开关由 Cursor、Antigravity 与 GPT 共用。没有保存过选择时默认使用已用百分比；用户切换后写入 `UserDefaults` 键 `quotabar.percentMode`，值为 `used` 或 `remaining`。切换后立即作用于三端菜单栏、悬浮窗和控制台的主额度百分比、进度条、色阶与说明文案；模型用量分布和今日 Tokens 占比等消费结构占比保持不变。
+
+应用版本号与构建号以 `Support/Info.plist`（`CFBundleShortVersionString` 与 `CFBundleVersion`）为唯一来源，由 Core 的 `AppVersion` 从 `Bundle.main.infoDictionary` 读取并在控制台固定底栏 `ConsoleFooterBar` 右侧显示为 `vX.Y.Z`（悬停提示含构建号），源码中不硬编码版本号。
+
 ## 数据
 
 用量快照可以保留百分比、Tokens、重置时间、登录来源、供应商名称和提示。不写入 access token、refresh token、API Key 或用量脚本。允许的读取路径和请求主机见 [SECURITY.md](../SECURITY.md)。
@@ -77,13 +83,13 @@ Core files are in `Sources/QuotaBarCore/`.
 - Cursor login and usage: `CursorSessionReader`, `CursorSafeStorage`, `CursorJSON`, `PeriodUsageClient`, `UsageParsers`, `UsageDisplay`, `MenuBarLabel`, `SnapshotStore`, `UsageSnapshot`
 - Antigravity: `AntigravitySession`, `AntigravityUsageClient`, `AntigravityHubClient`, `AntigravityLocalUsage`, `AntigravityQuota`, `AntigravitySummaryCopy`
 - GPT and CC Switch: `GPTSessionReader`, `GPTProviderConfig`, `GPTProviderJSON`, `GPTUsageClient`, `GPTQuotaParser`, `GPTModels`, `GPTMenuLabel`
-- Vendor and language: `VendorSelection`, `HoverSession`, `AppLanguage`, `L10n`, plus `L10nZhHans`, `L10nZhHant`, `L10nEn`, and `L10nJa`
+- Vendor, language, and display: `VendorSelection`, `PercentDisplayMode`, `AppVersion`, `HoverSession`, `AppLanguage`, `L10n`, plus `L10nZhHans`, `L10nZhHant`, `L10nEn`, and `L10nJa`
 
 App files are in `Sources/QuotaBarApp/`.
 
 - Launch and refresh: `QuotaBarMain`, `AppModel`, `RefreshLoop`, `GPTRefresh`, `URLSessionHTTP`, `MenuBarController`
-- Hover panels and console: `UsagePanelView`, `ConsoleWindow`, `QuotaTheme`, `HoverConsoleButton`, `HoverClock`, `GPTMeterView`, `GPTConsoleSection`
-- Language switch: `LanguagePreference`, `ConsoleLanguageMenu`, `LanguageChoiceList`, `LanguageChoiceRow`, `LanguageMenuController`
+- Hover panels and console: `UsagePanelView`, `ConsoleWindow`, `ConsoleFooterBar`, `QuotaTheme`, `QuotaPalette`, `QuotaPercentStyle`, `HoverConsoleButton`, `HoverClock`, `GPTMeterView`, `GPTConsoleSection`
+- Language and display switch: `LanguagePreference`, `ConsoleLanguageMenu`, `LanguageChoiceList`, `LanguageChoiceRow`, `LanguageMenuController`, `PercentModePreference`, `ConsolePercentModeControl`
 
 Tests are in `Tests/QuotaBarCoreTests/` and cover Core only.
 
@@ -103,5 +109,9 @@ Start a source file with a comment that names the module, its responsibility, an
 Interface sentences live in Core, in `L10n` and the four language tables. `scripts/package-app.sh` copies the executable, `Support/Info.plist`, and `Support/AppIcon.icns` into the bundle, then ad-hoc signs the whole bundle, so the app does not use `.lproj` files or a String Catalog.
 
 With no saved choice, the system language maps to Simplified Chinese, Traditional Chinese, English, or Japanese. Any other system language uses Simplified Chinese. A saved choice is the `UserDefaults` key `quotabar.language`, with the value `zh-Hans`, `zh-Hant`, `en`, or `ja`. Menu-bar abbreviations, product names, and usage numbers do not change with the language. The language menu shows each language’s own name.
+
+The percentage display switch in the shared console header applies to Cursor, Antigravity, and GPT together. With no saved choice, it defaults to used percentage. A saved choice is stored under the `UserDefaults` key `quotabar.percentMode`, with the value `used` or `remaining`. Switching updates the menu bar, hover panels, and console immediately for main quota percentages, progress bars, color scales, and captions, while keeping consumption breakdown ratios such as model usage distribution and today’s token share unchanged.
+
+The app version and build number have `Support/Info.plist` (`CFBundleShortVersionString` and `CFBundleVersion`) as their single source of truth. `AppVersion` in Core reads `Bundle.main.infoDictionary` and `ConsoleFooterBar` displays `vX.Y.Z` on the right of the pinned console footer (with the full build number on hover). Version numbers are never hardcoded in Swift source.
 
 A usage snapshot may keep percentages, token counts, reset times, the login source, the provider name, and a notice. It does not keep access tokens, refresh tokens, API keys, or usage scripts. The allowed local paths and request hosts are in [SECURITY.md](../SECURITY.md).

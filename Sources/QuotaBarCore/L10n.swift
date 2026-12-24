@@ -11,9 +11,9 @@ public enum L10nKey: Sendable {
     case desktopApp, ide, justUpdated, minutesAgo, updatedAt, staleWithTime, joined
     case cursorSignedOutTitle, cursorSignedOutMessage, cursorExpiredTitle, cursorExpiredMessage
     case keychainTitle, cursorKeychainMessage, usageUnavailableTitle, usageUnavailableMessage
-    case periodTokens, todayTokens, planCycle, periodUsed, periodTokensShort
-    case todayShare, todayMissing, todayAmount, modelDistribution, modelCount, noModelUsage, usedQuota
-    case fiveHourUsed, weeklyTokens, fiveHours, weekly, weeklyModelUsage, noWeeklyUsage
+    case periodTokens, todayTokens, planCycle, periodUsed, periodRemaining, periodTokensShort
+    case todayShare, todayMissing, todayAmount, modelDistribution, modelCount, noModelUsage, usedQuota, remainingQuota
+    case fiveHourUsed, fiveHourRemaining, weeklyTokens, fiveHours, weekly, weeklyModelUsage, noWeeklyUsage
     case antigravitySignedOutTitle, antigravitySignedOutMessage, antigravityExpiredTitle, antigravityExpiredMessage
     case antigravityKeychainMessage, antigravityUnavailableTitle, antigravityUnavailableMessage
     case planExpired, afterExpiry, afterReset, resetUnknown, zeroDuration, hoursMinutes, daysHours, notStarted
@@ -21,6 +21,7 @@ public enum L10nKey: Sendable {
     case gptSignedOutTitle, gptSignedOutMessage, gptRejectedTitle, gptOfficialExpired, gptProviderRejected
     case gptUnavailable, gptCannotShowTitle, gptQueryDisabled, gptCustomScript, gptUnrecognized
     case currentProvider, provider, credits, status, usedValue, balance, daily, window, gptNoData, noData, vendorPicker
+    case percentModeLabel, percentModeUsed, percentModeRemaining, percentModeHelp
 }
 
 public enum L10n {

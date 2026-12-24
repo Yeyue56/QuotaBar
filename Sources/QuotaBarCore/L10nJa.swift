@@ -36,6 +36,7 @@ enum L10nJa {
         case .todayTokens: return "今日の合計 Tokens"
         case .planCycle: return "プラン周期"
         case .periodUsed: return "今期の使用量"
+        case .periodRemaining: return "今期の残量"
         case .periodTokensShort: return "今期の Tokens"
         case .todayShare: return "今日 %@"
         case .todayMissing: return "今日 —"
@@ -44,7 +45,9 @@ enum L10nJa {
         case .modelCount: return "%d モデル"
         case .noModelUsage: return "今期のモデル使用はありません"
         case .usedQuota: return "使用量"
+        case .remainingQuota: return "残量"
         case .fiveHourUsed: return "5 時間の使用量"
+        case .fiveHourRemaining: return "5 時間の残量"
         case .weeklyTokens: return "今週の Tokens"
         case .fiveHours: return "5 時間"
         case .weekly: return "毎週"
@@ -90,6 +93,10 @@ enum L10nJa {
         case .gptNoData: return "GPT のデータがありません"
         case .noData: return "%@ のデータがありません"
         case .vendorPicker: return "サービス"
+        case .percentModeLabel: return "パーセント表示"
+        case .percentModeUsed: return "使用済み"
+        case .percentModeRemaining: return "残り"
+        case .percentModeHelp: return "メニューバー、パネル、コンソールの主なクォータ割合を使用済みと残りで切り替えます"
         }
     }
 }

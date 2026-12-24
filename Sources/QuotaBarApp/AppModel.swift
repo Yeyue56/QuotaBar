@@ -10,6 +10,7 @@ final class AppModel {
     private(set) var gpt: GPTDisplay
     private(set) var vendor: VendorID
     let languages = LanguagePreference()
+    let percentMode = PercentModePreference()
     private(set) var phases: [Meter: HoverPhase]
     private(set) var isRefreshing = false
     var onChange: () -> Void = {}
@@ -66,20 +67,22 @@ final class AppModel {
             gpt = .signedOut
         }
         languages.onChange = { [weak self] in self?.onChange() }
+        percentMode.onChange = { [weak self] in self?.onChange() }
     }
 
     func labels() -> [StatusItemLabel] {
+        let mode = percentMode.current
         switch vendor {
         case .cursor:
-            return DisplayUpdate.labels(for: display)
+            return DisplayUpdate.labels(for: display, mode: mode)
         case .gpt:
-            return GPTMenuLabel.labels(for: gpt)
+            return GPTMenuLabel.labels(for: gpt, mode: mode)
         case .antigravity:
             switch antigravity {
             case .ready(let snapshot):
                 return [
-                    MenuBarLabel.gemini(snapshot.boards.gemini),
-                    MenuBarLabel.claudeAndGPT(snapshot.boards.other),
+                    MenuBarLabel.gemini(snapshot.boards.gemini, mode: mode),
+                    MenuBarLabel.claudeAndGPT(snapshot.boards.other, mode: mode),
                 ]
             case .signedOut, .loginExpired, .encryptedLogin, .unavailable:
                 return MenuBarLabel.antigravityPlaceholders()

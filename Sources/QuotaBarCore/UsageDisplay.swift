@@ -17,13 +17,13 @@ public enum FailedPart: Equatable, Sendable {
 public enum DisplayUpdate {
     public static func signedOut() -> UsageDisplay { .signedOut }
 
-    public static func labels(for display: UsageDisplay) -> [StatusItemLabel] {
+    public static func labels(for display: UsageDisplay, mode: PercentDisplayMode = .used) -> [StatusItemLabel] {
         switch display {
         case .ready(let snapshot):
             return [
-                MenuBarLabel.cursorModels(snapshot),
-                MenuBarLabel.otherModels(snapshot),
-                MenuBarLabel.grokBot(snapshot),
+                MenuBarLabel.cursorModels(snapshot, mode: mode),
+                MenuBarLabel.otherModels(snapshot, mode: mode),
+                MenuBarLabel.grokBot(snapshot, mode: mode),
             ]
         case .signedOut, .loginExpired, .encryptedLogin, .unavailable:
             return MenuBarLabel.placeholders()

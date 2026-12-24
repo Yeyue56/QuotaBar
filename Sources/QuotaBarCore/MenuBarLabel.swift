@@ -83,12 +83,12 @@ public enum MenuBarLabel {
         ]
     }
 
-    public static func gemini(_ pool: AntigravityPool) -> StatusItemLabel {
-        item(abbreviation: "GM", percent: pool.usedPercent, name: "Gemini Models")
+    public static func gemini(_ pool: AntigravityPool, mode: PercentDisplayMode = .used) -> StatusItemLabel {
+        item(abbreviation: "GM", percent: QuotaPercent.displayValue(usedPercent: pool.usedPercent, mode: mode), name: "Gemini Models")
     }
 
-    public static func claudeAndGPT(_ pool: AntigravityPool) -> StatusItemLabel {
-        item(abbreviation: "CGM", percent: pool.usedPercent, name: "Claude and GPT models")
+    public static func claudeAndGPT(_ pool: AntigravityPool, mode: PercentDisplayMode = .used) -> StatusItemLabel {
+        item(abbreviation: "CGM", percent: QuotaPercent.displayValue(usedPercent: pool.usedPercent, mode: mode), name: "Claude and GPT models")
     }
 
     public static func placeholders() -> [StatusItemLabel] {
@@ -99,16 +99,16 @@ public enum MenuBarLabel {
         ]
     }
 
-    public static func cursorModels(_ snapshot: UsageSnapshot) -> StatusItemLabel {
-        item(abbreviation: "CM", percent: snapshot.cursorModels.percent, name: "Cursor Models")
+    public static func cursorModels(_ snapshot: UsageSnapshot, mode: PercentDisplayMode = .used) -> StatusItemLabel {
+        item(abbreviation: "CM", percent: QuotaPercent.displayValue(usedPercent: snapshot.cursorModels.percent, mode: mode), name: "Cursor Models")
     }
 
-    public static func otherModels(_ snapshot: UsageSnapshot) -> StatusItemLabel {
-        item(abbreviation: "OM", percent: snapshot.otherModels.percent, name: "Other Models")
+    public static func otherModels(_ snapshot: UsageSnapshot, mode: PercentDisplayMode = .used) -> StatusItemLabel {
+        item(abbreviation: "OM", percent: QuotaPercent.displayValue(usedPercent: snapshot.otherModels.percent, mode: mode), name: "Other Models")
     }
 
-    public static func grokBot(_ snapshot: UsageSnapshot) -> StatusItemLabel {
-        item(abbreviation: "GB", percent: snapshot.grokBot.percent, name: "Grok Bot")
+    public static func grokBot(_ snapshot: UsageSnapshot, mode: PercentDisplayMode = .used) -> StatusItemLabel {
+        item(abbreviation: "GB", percent: QuotaPercent.displayValue(usedPercent: snapshot.grokBot.percent, mode: mode), name: "Grok Bot")
     }
 
     public static func item(abbreviation: String, percent: Double?, name: String) -> StatusItemLabel {
@@ -183,8 +183,8 @@ public enum PlanExpiry {
 
 public enum PoolPanelCopy {
     /// 模型行按本期 Tokens 从高到低。占比分母是本池本期 Tokens，不是额度上限。
-    public static func make(pool: ModelPool, isStale: Bool, now: Date = Date(), periodEnd: Date? = nil) -> PoolPanelModel {
-        let percentText = pool.percent.map(PercentText.format) ?? "—"
+    public static func make(pool: ModelPool, isStale: Bool, now: Date = Date(), periodEnd: Date? = nil, mode: PercentDisplayMode = .used) -> PoolPanelModel {
+        let percentText = QuotaPercent.format(usedPercent: pool.percent, mode: mode)
         let periodText = pool.periodTokens.map(TokenQuantity.format) ?? "—"
         let todayText = pool.todayTokens.map(TokenQuantity.format) ?? "—"
         let todayShare: String
@@ -261,7 +261,7 @@ public struct GrokPanelModel: Equatable, Sendable {
 }
 
 public enum GrokPanelCopy {
-    public static func make(usage: GrokBotUsage, now: Date, isStale: Bool) -> GrokPanelModel {
+    public static func make(usage: GrokBotUsage, now: Date, isStale: Bool, mode: PercentDisplayMode = .used) -> GrokPanelModel {
         if usage.allowance == .notIncluded {
             return GrokPanelModel(
                 percentText: "—",
@@ -271,7 +271,7 @@ public enum GrokPanelCopy {
             )
         }
         return GrokPanelModel(
-            percentText: usage.percent.map(PercentText.format) ?? "—",
+            percentText: QuotaPercent.format(usedPercent: usage.percent, mode: mode),
             resetText: resetLine(now: now, resetAt: usage.resetAt),
             allowanceText: nil,
             staleText: isStale ? L10n.text(.stale) : nil

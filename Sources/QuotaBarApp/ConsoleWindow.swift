@@ -9,6 +9,7 @@ struct MeterHoverRoot: View {
     var antigravity: AntigravityDisplay
     var gpt: GPTDisplay
     var clock: HoverClock
+    var mode: PercentDisplayMode = .used
     var openConsole: @MainActor () -> Void = {}
 
     private var now: Date { clock.now }
@@ -22,11 +23,11 @@ struct MeterHoverRoot: View {
     private var panels: some View {
         switch meter {
         case .cursorModels, .otherModels, .grokBot:
-            UsagePanelView(meter: meter, display: cursor, now: now)
+            UsagePanelView(meter: meter, display: cursor, now: now, mode: mode)
         case .geminiModels, .claudeGPTModels:
-            AntigravityMeterView(meter: meter, display: antigravity, now: now)
+            AntigravityMeterView(meter: meter, display: antigravity, now: now, mode: mode)
         case .gpt:
-            GPTMeterView(display: gpt, now: now)
+            GPTMeterView(display: gpt, now: now, mode: mode)
         }
     }
 }
@@ -46,21 +47,21 @@ enum AntigravityPanelMessage {
                 symbol: "key.slash",
                 title: L10n.text(.antigravityExpiredTitle),
                 message: AntigravityCopy.message(for: display) ?? L10n.text(.antigravityExpiredMessage),
-                tint: Color(red: 0.95, green: 0.35, blue: 0.35)
+                tint: QuotaPalette.offlineDot
             )
         case .encryptedLogin:
             return PanelMessageInfo(
                 symbol: "lock.shield",
                 title: L10n.text(.keychainTitle),
                 message: AntigravityCopy.message(for: display) ?? L10n.text(.antigravityKeychainMessage),
-                tint: Color(red: 0.96, green: 0.64, blue: 0.16)
+                tint: QuotaPalette.staleDot
             )
         case .unavailable:
             return PanelMessageInfo(
                 symbol: "wifi.exclamationmark",
                 title: L10n.text(.antigravityUnavailableTitle),
                 message: AntigravityCopy.message(for: display) ?? L10n.text(.antigravityUnavailableMessage),
-                tint: Color(red: 0.96, green: 0.64, blue: 0.16)
+                tint: QuotaPalette.staleDot
             )
         case .ready:
             return nil
@@ -72,6 +73,7 @@ struct AntigravityMeterView: View {
     var meter: Meter
     var display: AntigravityDisplay
     var now: Date
+    var mode: PercentDisplayMode = .used
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -87,10 +89,10 @@ struct AntigravityMeterView: View {
                 PoolHeaderBar(
                     code: meter == .claudeGPTModels ? "CGM" : "GM",
                     title: meter == .claudeGPTModels ? "Claude & GPT" : "Gemini Models",
-                    tint: QuotaTheme.usedColor(percent: target.usedPercent),
+                    tint: QuotaPercentStyle.color(usedPercent: target.usedPercent, mode: mode),
                     trailingText: snapshot.loginSource == .desktop ? L10n.text(.desktopApp) : L10n.text(.ide)
                 )
-                AntigravityPoolView(pool: target, now: now)
+                AntigravityPoolView(pool: target, now: now, mode: mode)
                 PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.stale)
             }
         }
@@ -106,6 +108,7 @@ struct AntigravityMeterView: View {
 struct AntigravityPoolView: View {
     var pool: AntigravityPool
     var now: Date
+    var mode: PercentDisplayMode = .used
 
     private var periodTokens: Int? {
         if let period = pool.periodTokens { return period }
@@ -122,10 +125,10 @@ struct AntigravityPoolView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(pool.usedPercent.map(PercentText.format) ?? "—")
+                    Text(QuotaPercent.format(usedPercent: pool.usedPercent, mode: mode))
                         .font(.system(size: 26, weight: .semibold, design: .rounded).monospacedDigit())
-                        .foregroundStyle(QuotaTheme.usedColor(percent: pool.usedPercent))
-                    Text(L10n.text(.fiveHourUsed))
+                        .foregroundStyle(QuotaPercentStyle.color(usedPercent: pool.usedPercent, mode: mode))
+                    Text(QuotaPercent.fiveHourCaption(mode: mode))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -139,10 +142,10 @@ struct AntigravityPoolView: View {
                 }
             }
 
-            if let used = pool.usedPercent {
+            if let fraction = QuotaPercent.fraction(usedPercent: pool.usedPercent, mode: mode) {
                 QuotaMeterBar(
-                    fraction: used / 100.0,
-                    gradient: QuotaTheme.usedGradient(percent: used),
+                    fraction: fraction,
+                    gradient: QuotaPercentStyle.gradient(usedPercent: pool.usedPercent, mode: mode),
                     height: 7
                 )
             }
@@ -279,42 +282,55 @@ struct ConsoleView: View {
     }
 
     var body: some View {
+        let language = model.languages.current
+        let mode = model.percentMode.current
         VStack(spacing: 0) {
-            // 顶部固定栏：同步状态、语言、手动刷新登录、厂商切换
+            // 顶部固定栏：同步状态、语言、手动刷新登录、厂商切换、共用百分比模式
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     let status = connectionStatus
                     ConnectionPill(tone: status.0, text: status.1)
-                    Spacer()
+                        .layoutPriority(-1)
+                    Spacer(minLength: 8)
                     ConsoleLanguageMenu(languages: model.languages)
                     Button {
                         model.manualRefresh()
                     } label: {
                         HStack(spacing: 5) {
-                            if model.isRefreshing {
-                                ProgressView()
-                                    .controlSize(.small)
-                            } else {
-                                Image(systemName: "arrow.clockwise")
+                            ZStack {
+                                if model.isRefreshing {
+                                    ProgressView().controlSize(.small)
+                                } else {
+                                    Image(systemName: "arrow.clockwise")
+                                }
                             }
+                            .frame(width: 14, height: 14)
                             Text(L10n.text(.refreshLogin))
                         }
                     }
+                    .buttonStyle(.bordered)
                     .controlSize(.regular)
+                    .focusEffectDisabled()
+                    .fixedSize()
                     .disabled(model.isRefreshing)
                     .help(L10n.text(.refreshHelp))
                 }
 
-                Picker(L10n.text(.vendorPicker), selection: Binding(
-                    get: { model.vendor },
-                    set: { model.select($0) }
-                )) {
-                    Text("Cursor").tag(VendorID.cursor)
-                    Text("Antigravity").tag(VendorID.antigravity)
-                    Text("GPT").tag(VendorID.gpt)
+                VStack(alignment: .leading, spacing: 8) {
+                    Picker(L10n.text(.vendorPicker), selection: Binding(
+                        get: { model.vendor },
+                        set: { model.select($0) }
+                    )) {
+                        Text("Cursor").tag(VendorID.cursor)
+                        Text("Antigravity").tag(VendorID.antigravity)
+                        Text("GPT").tag(VendorID.gpt)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .focusEffectDisabled()
+
+                    ConsolePercentModeControl(percentMode: model.percentMode, language: language)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -325,32 +341,33 @@ struct ConsoleView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     switch model.vendor {
                     case .cursor:
-                        cursorBody
+                        cursorBody(mode: mode)
                     case .antigravity:
-                        antigravityBody
+                        antigravityBody(mode: mode)
                     case .gpt:
                         GPTConsoleSection(
                             display: model.gpt,
                             isRefreshing: model.isRefreshing,
                             now: now,
+                            mode: mode,
                             refresh: { model.manualRefresh() }
                         )
                     }
-
-                    Text(L10n.text(.hoverHint))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 2)
                 }
+                .animation(.easeOut(duration: 0.18), value: mode)
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+
+            Divider()
+
+            ConsoleFooterBar(version: AppVersion.current, language: language)
         }
         .frame(minWidth: 420, minHeight: 400)
     }
 
     @ViewBuilder
-    private var cursorBody: some View {
+    private func cursorBody(mode: PercentDisplayMode) -> some View {
         if let info = CursorPanelMessage.info(for: model.display) {
             EmptyStateCard(
                 symbol: info.symbol,
@@ -366,15 +383,17 @@ struct ConsoleView: View {
                 pool: snapshot.cursorModels,
                 isStale: snapshot.cursorStale,
                 now: now,
-                periodEnd: snapshot.periodEnd
+                periodEnd: snapshot.periodEnd,
+                mode: mode
             )
             let otherModel = PoolPanelCopy.make(
                 pool: snapshot.otherModels,
                 isStale: snapshot.cursorStale,
                 now: now,
-                periodEnd: snapshot.periodEnd
+                periodEnd: snapshot.periodEnd,
+                mode: mode
             )
-            let grokModel = GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale)
+            let grokModel = GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale, mode: mode)
 
             let totalPeriod = sumOptional(snapshot.cursorModels.periodTokens, snapshot.otherModels.periodTokens)
             let totalToday = sumOptional(snapshot.cursorModels.todayTokens, snapshot.otherModels.todayTokens)
@@ -389,11 +408,12 @@ struct ConsoleView: View {
                 PoolHeaderBar(
                     code: "CM",
                     title: "Cursor Models",
-                    tint: QuotaTheme.usedColor(percent: snapshot.cursorModels.percent)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.cursorModels.percent, mode: mode)
                 )
                 CursorPoolContentView(
                     model: cursorModel,
                     percent: snapshot.cursorModels.percent,
+                    mode: mode,
                     showExpiry: false,
                     showStale: false
                 )
@@ -403,11 +423,12 @@ struct ConsoleView: View {
                 PoolHeaderBar(
                     code: "OM",
                     title: "Other Models",
-                    tint: QuotaTheme.usedColor(percent: snapshot.otherModels.percent)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.otherModels.percent, mode: mode)
                 )
                 CursorPoolContentView(
                     model: otherModel,
                     percent: snapshot.otherModels.percent,
+                    mode: mode,
                     showExpiry: false,
                     showStale: false
                 )
@@ -417,12 +438,13 @@ struct ConsoleView: View {
                 PoolHeaderBar(
                     code: "GB",
                     title: "Grok Bot",
-                    tint: QuotaTheme.usedColor(percent: snapshot.grokBot.percent),
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.grokBot.percent, mode: mode),
                     trailingText: grokModel.resetText
                 )
                 GrokBotContentView(
                     model: grokModel,
                     percent: snapshot.grokBot.percent,
+                    mode: mode,
                     showResetInline: false,
                     showStale: false
                 )
@@ -431,7 +453,7 @@ struct ConsoleView: View {
     }
 
     @ViewBuilder
-    private var antigravityBody: some View {
+    private func antigravityBody(mode: PercentDisplayMode) -> some View {
         if let info = AntigravityPanelMessage.info(for: model.antigravity) {
             EmptyStateCard(
                 symbol: info.symbol,
@@ -463,18 +485,18 @@ struct ConsoleView: View {
                 PoolHeaderBar(
                     code: "GM",
                     title: "Gemini Models",
-                    tint: QuotaTheme.usedColor(percent: snapshot.boards.gemini.usedPercent)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.boards.gemini.usedPercent, mode: mode)
                 )
-                AntigravityPoolView(pool: snapshot.boards.gemini, now: now)
+                AntigravityPoolView(pool: snapshot.boards.gemini, now: now, mode: mode)
             }
 
             QuotaCard {
                 PoolHeaderBar(
                     code: "CGM",
                     title: "Claude & GPT",
-                    tint: QuotaTheme.usedColor(percent: snapshot.boards.other.usedPercent)
+                    tint: QuotaPercentStyle.color(usedPercent: snapshot.boards.other.usedPercent, mode: mode)
                 )
-                AntigravityPoolView(pool: snapshot.boards.other, now: now)
+                AntigravityPoolView(pool: snapshot.boards.other, now: now, mode: mode)
             }
         }
     }

@@ -20,6 +20,6 @@ body:
     id: version
     attributes:
       label: QuotaBar 版本与 macOS 版本
-      placeholder: QuotaBar 0.3.1，macOS 15.2
+      placeholder: QuotaBar 0.4.0，macOS 15.2
     validations:
       required: true

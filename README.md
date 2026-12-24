@@ -2,7 +2,7 @@
 
 [English](README.en.md)
 
-macOS 菜单栏应用。菜单栏只显示当前厂商的用量项。悬停某一项打开预览。有更新状态时，设置图标在该行右侧；没有更新状态时，设置图标在卡片右上角。点按它打开控制台。控制台顶部切换 Cursor、Antigravity 与 GPT，并提供语言按钮和“刷新登录”按钮。语言按钮与“刷新登录”同一行，点开后在按钮下方选择简体中文、繁體中文、English 或 日本語，选择会记住；没有保存过选择时，跟随系统语言，繁体地区使用繁体中文，其他中文使用简体中文，日文和英文使用对应语言，其余情况使用简体中文。“刷新登录”立即重新检测当前模式的本机登录状态与用量。菜单栏上的用量项跟随当前厂商。默认是 Cursor。菜单栏简拼、产品名和用量数字不随语言改变。下文引用的界面句子是简体中文。每一项上行是简拼，下行是用量百分比。百分比绝对值达到 10 时保留 1 位小数，不足 10 时保留 2 位小数。
+macOS 菜单栏应用。菜单栏只显示当前厂商的用量项。悬停某一项打开预览。有更新状态时，设置图标在该行右侧；没有更新状态时，设置图标在卡片右上角。点按它打开控制台。控制台顶部公共区提供 Cursor、Antigravity 与 GPT 切换、语言按钮、“刷新登录”按钮，以及三端共用的百分比展示开关。语言按钮与“刷新登录”同一行，点开后在按钮下方选择简体中文、繁體中文、English 或 日本語，选择会记住；没有保存过选择时，跟随系统语言，繁体地区使用繁体中文，其他中文使用简体中文，日文和英文使用对应语言，其余情况使用简体中文。百分比展示开关用于在“已用百分比”（默认）与“剩余百分比”之间切换并持久化保存；切换一次即对所有厂商的菜单栏、悬浮窗和控制台主额度百分比及进度条、色阶和说明文案即时生效，模型用量分布与今日 Tokens 占比等消费结构占比保持不变。“刷新登录”立即重新检测当前模式的本机登录状态与用量。菜单栏上的用量项跟随当前厂商。默认是 Cursor。菜单栏简拼、产品名和用量数字不随语言改变。下文引用的界面句子是简体中文。每一项上行是简拼，下行是主额度百分比。百分比绝对值达到 10 时保留 1 位小数，不足 10 时保留 2 位小数。
 
 ## GPT 与 Claude
 
@@ -14,17 +14,17 @@ GPT 在控制台的 GPT 一项，包括 Codex 官方用量和 CC Switch 里的 C
 
 安装包在 [Releases](https://github.com/Yeyue56/QuotaBar/releases)，不需要克隆仓库。推送与 `Support/Info.plist` 中 `CFBundleShortVersionString` 一致的标签 `vX.Y.Z` 后，发布流程在该提交上构建应用，并上传 `QuotaBar-X.Y.Z-<架构>.zip` 和同名的 `.sha256` 文件。这个提交必须已经在 `main` 上。
 
-当前源码版本是 0.3.1。可以直接下载的是 [v0.3.1](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.3.1)，附件名为 `QuotaBar-0.3.1-arm64.zip`。
+当前源码版本是 0.4.0（变更记录见 [CHANGELOG.md](CHANGELOG.md)）。可以直接下载的是 [v0.4.0](https://github.com/Yeyue56/QuotaBar/releases/tag/v0.4.0)，附件名为 `QuotaBar-0.4.0-arm64.zip`。
 
 下载后解压得到应用包（从源码构建为 `QuotaBar.app`）。发布的包没有 Developer ID 签名，也没有 Apple 公证。首次打开时，在 Finder 里按住 Control 点按应用，再选择“打开”。macOS 26 及更新版本要在“系统设置 → 菜单栏”中允许 QuotaBar 显示状态项。应用不出现在 Dock。查看 Cursor 用量前，本机需已安装并登录 Cursor。查看 Antigravity 用量前，本机需已登录 Antigravity 桌面应用；桌面应用没有登录时，改用 Antigravity IDE 的登录。查看 GPT 用量前，本机需已登录 Codex，或在 CC Switch 里启用一个 Codex 供应商。
 
 ## 界面
 
-选择 Cursor 时，从左到右是 CM、OM、GB。菜单栏下行是本期已用百分比。
+选择 Cursor 时，从左到右是 CM、OM、GB。菜单栏下行是本期主额度百分比（默认已用百分比，可在控制台顶部切为剩余百分比）。
 
 ![菜单栏中的 CM、OM、GB](docs/screenshots/menu-bar.png)
 
-控制台顶部是同步时间、语言按钮和“刷新登录”，下面用分段控件切换 Cursor、Antigravity 与 GPT。Cursor 模式先排三项：本期总 Tokens、今日总 Tokens、套餐周期。套餐周期达到一天时为天和小时，不足一天时为小时和分钟，后面加上“后过期”。已经到期时显示“套餐已过期”。没有周期结束时间时这一项为“—”。
+控制台顶部公共区依次是同步时间、语言按钮、“刷新登录”，以及切换 Cursor、Antigravity 与 GPT 的分段控件和三端共用的百分比展示开关（“已用百分比”/“剩余百分比”）。Cursor 模式先排三项：本期总 Tokens、今日总 Tokens、套餐周期。套餐周期达到一天时为天和小时，不足一天时为小时和分钟，后面加上“后过期”。已经到期时显示“套餐已过期”。没有周期结束时间时这一项为“—”。
 
 ![Cursor 控制台](docs/screenshots/cursor-console.png)
 
@@ -44,7 +44,7 @@ GPT 在控制台的 GPT 一项，包括 Codex 官方用量和 CC Switch 里的 C
 
 ![Grok Bot 悬浮窗](docs/screenshots/grok-bot.png)
 
-选择 Antigravity 时，从左到右是 GM、CGM。菜单栏下行是 5 小时窗口的已用百分比。
+选择 Antigravity 时，从左到右是 GM、CGM。菜单栏下行是 5 小时窗口的主额度百分比（默认已用百分比，切为剩余模式后显示 5 小时剩余百分比）。
 
 ![菜单栏中的 GM、CGM](docs/screenshots/menu-bar-antigravity.png)
 
@@ -54,13 +54,13 @@ GPT 在控制台的 GPT 一项，包括 Codex 官方用量和 CC Switch 里的 C
 
 GM 与 CGM 卡片先显示 5 小时已用百分比和本周 Tokens，然后是 5 小时剩余与重置时间、每周剩余与重置时间。5 小时窗口仍是满额且没有重置时间时，重置位置显示“未开始计时”。再下面是“本周模型用量”：已有用量的模型、占本池本周 Tokens 的比例，以及 Tokens。没有用量的模型不列出。模型名包含 `gemini`（忽略大小写）时归入 GM，其余归入 CGM。窗口只按响应里的时长或名称区分，不用剩余时间猜测。
 
-悬停 GM、CGM 与控制台对应卡片使用同一份数据。标题右侧是登录来源。应用只读取登录，不把令牌写回桌面应用或 IDE。控制台底部提示可以悬停菜单栏各项预览模型池。
+悬停 GM、CGM 与控制台对应卡片使用同一份数据。标题右侧是登录来源。应用只读取登录，不把令牌写回桌面应用或 IDE。控制台固定底栏左侧提示可悬停菜单栏各项预览模型池，右侧显示当前应用版本号（`vX.Y.Z`，悬停可查看完整构建号）。
 
 ![Gemini Models 悬浮窗](docs/screenshots/antigravity-gm.png)
 
 ![Claude 与 GPT 悬浮窗](docs/screenshots/antigravity-cgm.png)
 
-选择 GPT 时，菜单栏只有一项。窗口有已用比例时，上行是 `5H` 或 `WK`，下行是已用百分比；只有余额时下行显示余额，第三方余额固定保留两位小数。CC Switch 的当前 Codex 供应商没有打开用量查询时，菜单栏显示“—”，控制台说明打开“配置用量查询”后才会显示余量和用量。换成另一张供应商后，菜单栏和控制台都改显示新供应商。
+选择 GPT 时，菜单栏只有一项。窗口有比例时，上行是 `5H` 或 `WK`，下行按当前百分比模式显示主额度百分比（默认已用百分比，切为剩余模式后显示剩余百分比），悬浮窗和控制台窗口卡片的主额度百分比、进度条与色阶同步切换；只有余额时下行继续显示余额，第三方余额固定保留两位小数。CC Switch 的当前 Codex 供应商没有打开用量查询时，菜单栏显示“—”，控制台说明打开“配置用量查询”后才会显示余量和用量。换成另一张供应商后，菜单栏和控制台都改显示新供应商。
 
 ## 环境
 
@@ -83,7 +83,7 @@ open QuotaBar.app
 
 `scripts/package-app.sh` 在项目根目录生成 `QuotaBar.app`，并对整个应用包做 ad-hoc 签名。可执行文件是 `QuotaBar.app/Contents/MacOS/QuotaBarApp`。应用包按当前机器的架构编译。仓库不收录应用包和 zip。
 
-每个分支的每次推送，以及每个拉取请求，都会运行凭据扫描和 `swift test`。这些检查没有钥匙串或真实登录。安装包只在合并进 `main` 并且这两项通过之后构建。应用包带有整包 ad-hoc 签名，没有 Developer ID 签名，作为 Actions 工件保留 90 天，不会出现在 Releases。单次作业最长 6 小时，这是 GitHub 托管运行器的上限。正式安装包由标签 `vX.Y.Z` 触发的发布流程上传。贡献方式见 [CONTRIBUTING.md](CONTRIBUTING.md)，模块划分见 [docs/conventions.md](docs/conventions.md)，安全边界见 [SECURITY.md](SECURITY.md)。
+每个分支的每次推送，以及每个拉取请求，都会运行凭据扫描和 `swift test`。这些检查没有钥匙串或真实登录。安装包只在合并进 `main` 并且这两项通过之后构建。应用包带有整包 ad-hoc 签名，没有 Developer ID 签名，作为 Actions 工件保留 90 天，不会出现在 Releases。单次作业最长 6 小时，这是 GitHub 托管运行器的上限。正式安装包由标签 `vX.Y.Z` 触发的发布流程上传。贡献与发布规范见 [CONTRIBUTING.md](CONTRIBUTING.md)，版本记录见 [CHANGELOG.md](CHANGELOG.md)，模块划分见 [docs/conventions.md](docs/conventions.md)，安全边界见 [SECURITY.md](SECURITY.md)。
 
 ## 数据来源
 
