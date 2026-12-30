@@ -49,4 +49,53 @@ final class AppLanguageTests: XCTestCase {
         XCTAssertEqual(L10n.providerName("当前供应商"), "現在のプロバイダ")
         XCTAssertEqual(L10n.providerName("Relay A"), "Relay A")
     }
+
+    func testAllLocalizationKeysAreNonEmptyAcrossAllLanguages() {
+        let previous = AppLanguageContext.current
+        defer { AppLanguageContext.current = previous }
+
+        XCTAssertEqual(AppLanguage.allCases.count, 4)
+        XCTAssertFalse(L10nKey.allCases.isEmpty)
+
+        for language in AppLanguage.allCases {
+            AppLanguageContext.current = language
+            for key in L10nKey.allCases {
+                let value = L10n.text(key).trimmingCharacters(in: .whitespacesAndNewlines)
+                XCTAssertFalse(value.isEmpty, "Empty localization for \(language.rawValue).\(key)")
+            }
+        }
+    }
+
+    func testLocalizationFormatSpecifiers() {
+        let previous = AppLanguageContext.current
+        defer { AppLanguageContext.current = previous }
+
+        AppLanguageContext.current = .zhHans
+        XCTAssertEqual(L10n.format(.tokenBreakdownFormat, "1.2M", "300K", "500K"), "输入 1.2M · 输出 300K · 缓存 500K")
+        XCTAssertEqual(L10n.format(.intervalSeconds, 30), "30 秒")
+        XCTAssertEqual(L10n.format(.intervalMinutes, 5), "5 分钟")
+        XCTAssertEqual(L10n.format(.notifyThresholdTitle, "Cursor"), "Cursor 额度预警")
+        XCTAssertEqual(L10n.format(.notifyExhaustedBody, "2小时15分钟"), "预计 2小时15分钟 后恢复。")
+
+        AppLanguageContext.current = .zhHant
+        XCTAssertEqual(L10n.format(.tokenBreakdownFormat, "1.2M", "300K", "500K"), "輸入 1.2M · 輸出 300K · 快取 500K")
+        XCTAssertEqual(L10n.format(.intervalSeconds, 30), "30 秒")
+        XCTAssertEqual(L10n.format(.intervalMinutes, 5), "5 分鐘")
+        XCTAssertEqual(L10n.format(.notifyThresholdTitle, "Cursor"), "Cursor 額度預警")
+        XCTAssertEqual(L10n.format(.notifyExhaustedBody, "2小時15分鐘"), "預計 2小時15分鐘 後恢復。")
+
+        AppLanguageContext.current = .english
+        XCTAssertEqual(L10n.format(.tokenBreakdownFormat, "1.2M", "300K", "500K"), "In 1.2M · Out 300K · Cache 500K")
+        XCTAssertEqual(L10n.format(.intervalSeconds, 30), "30s")
+        XCTAssertEqual(L10n.format(.intervalMinutes, 5), "5m")
+        XCTAssertEqual(L10n.format(.notifyThresholdTitle, "Cursor"), "Cursor Quota Warning")
+        XCTAssertEqual(L10n.format(.notifyExhaustedBody, "2h 15m"), "Expected to reset in 2h 15m.")
+
+        AppLanguageContext.current = .japanese
+        XCTAssertEqual(L10n.format(.tokenBreakdownFormat, "1.2M", "300K", "500K"), "入力 1.2M · 出力 300K · キャッシュ 500K")
+        XCTAssertEqual(L10n.format(.intervalSeconds, 30), "30 秒")
+        XCTAssertEqual(L10n.format(.intervalMinutes, 5), "5 分")
+        XCTAssertEqual(L10n.format(.notifyThresholdTitle, "Cursor"), "Cursor クォータ警告")
+        XCTAssertEqual(L10n.format(.notifyExhaustedBody, "2時間15分"), "約 2時間15分 後にリセット予定です。")
+    }
 }

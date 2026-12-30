@@ -4,6 +4,29 @@
 
 记录每个版本面向用户的变更。版本号遵循语义化版本（`X.Y.Z`），以 `Support/Info.plist` 为唯一来源。
 
+## [0.6.0] - 2026-12-30
+
+### 新增
+
+- 跨厂商菜单栏同显（`quotabar.menuBarScope`：`singleVendor` / `allVendors`）：可选同时在状态栏固定展示 Cursor、Antigravity 与 GPT 中所有已就绪且开启显示的卡片，并在后台并发刷新活跃与可见厂商。
+- 活跃应用自动跟随（`quotabar.autoFollowIDE`）：单厂商模式下可选监听 `NSWorkspace` 前台应用的 `bundleIdentifier`（无需辅助功能权限），切换到 Cursor、Antigravity 桌面端/IDE 或受支持的终端（Terminal、iTerm2、Ghostty、Warp、Alacritty、kitty、WezTerm、ChatGPT）时自动切换对应厂商。
+- 菜单栏右键快捷菜单、开机自启、退出入口与主菜单快捷键：右键任意状态项弹出原生菜单，支持带行内摘要的快速厂商切换、跨厂商同显开关、已用/剩余切换、状态栏样式与刷新频率子菜单、开机自动启动（`SMAppService.mainApp`）、手动刷新、打开控制台与退出应用；同步安装原生 `NSApp.mainMenu`，控制台支持 `⌘Q`、`⌘W`、`⌘C`/`⌘A`、`⌘R`、`⌘M` 及 `⌘1`/`⌘2`/`⌘3` 快捷键。
+- 菜单栏视觉样式（`quotabar.menuBarStyle`：`monochrome` / `tinted` / `microBar`）：默认保持经典单色，可选低饱和警戒着彩（≥80% 琥珀黄、≥95% 或耗尽珊瑚红、数据过期显示右上角琥珀小圆点）以及不增加槽位宽度的 1.5pt 底部微进度条。
+- 模型分布「本期 / 今日」零额外请求切换与 Token 构成明细：Cursor 与 Antigravity 模型分布新增「本期 / 今日」切换，保留各模型的 `input / output / cacheWrite / cacheRead` 明细并在悬停模型行时展示输入、输出、缓存读取及缓存命中率。
+- 消耗节奏刻度、速率触顶预测与近 7 天趋势（`quotabar.burnHistory`）：额度进度条叠加当前窗口时间节奏刻度线（`QuotaPacing`），节奏胶囊旁按当前百分比模式直接标明「周期已过 / 周期剩余」基准，悬停进度条与子窗口可即时查看匀速对比说明；基于本机无凭据滚动历史（`QuotaBurnTracker`）估算近 1 小时增量、按当前速率预计触顶时间或是否可撑至重置，并在 Cursor 与 Antigravity 控制台提供可折叠的「近 7 天趋势」每日柱状图卡片（`DailyTrendCard`）。
+- 配额阈值预警与耗尽回血提醒（`quotabar.alertSettings`、`quotabar.recoveryWatches`）：通过 `UNUserNotificationCenter` 提供按重置窗口去重的高占用预警（关闭 / 80% / 90% / 95%）、可选耗尽后自动回血提醒与登录失效提醒引擎支持，并在已耗尽的控制台卡片和悬浮窗底栏提供一键铃铛按钮订阅单次回血通知。
+- 智能电源感知刷新（`quotabar.refreshInterval`）：支持 `15 秒` / `30 秒` / `60 秒` / `5 分钟` 刷新间隔；息屏或锁屏时自动暂停后台定时轮询，唤醒或解锁后立即刷新，开启系统低电量模式时自动拉长轮询间隔。
+- 控制台偏好设置浮层、脱敏 `status.json` 导出（`quotabar.statusExportEnabled`）与一键复制脱敏诊断报告：控制台顶栏新增齿轮偏好设置入口，支持可选原子写入不含凭据的 `~/.cache/quotabar/status.json`（便于 tmux、Starship 或终端脚本读取），以及一键复制脱敏 Markdown 诊断摘要用于提交缺陷报告。
+- 补齐 52 条新增界面、菜单与通知文案的四语（简体中文、繁體中文、English、日本語）支持。
+
+### 改进
+
+- 为 Antigravity 本机对话统计新增基于主库与 `-wal` 文件指纹的内存增量缓存（`AntigravityLocalCache`），跳过未变更的对话 `.db` 文件，减少后台磁盘读取与解析开销且不写回磁盘。
+- Antigravity 控制台顶部「套餐周期」卡片在 `GM` 与 `CGM` 每周重置相差 1 小时及以上时改为两行对齐展示（`AntigravityCycleTile`），避免窄窗口下被截断省略，并与相邻摘要卡保持等高。
+- 统一采用基于 `activeAlways` 跟踪区的自定义悬停提示（`HoverTooltipModifier` + `NameTooltipController` 多行换行），确保节奏进度条、模型 Token 构成明细与近 7 天柱状图在控制台和非激活悬浮窗中均可即时弹出说明。
+- 进一步压柔预警琥珀色与进度条渐变高光（`warningAmber`、`warningBar`、`staleDot`），提升浅/深色卡片上的阅读聚焦感。
+- 将工作流状态、活跃应用匹配、电源刷新策略、节奏评估、燃尽追踪、提醒状态机、脱敏导出与新视图抽离到独立模块，新增源文件全部保持在视图 180 行 / 逻辑 220 行约定上限以内。
+
 ## [0.5.0] - 2026-12-24
 
 ### 新增
@@ -74,6 +97,29 @@
 ## English
 
 Notable user-facing changes by version. Versions follow Semantic Versioning (`X.Y.Z`), with `Support/Info.plist` as the single source of truth.
+
+## [0.6.0] - 2026-12-30
+
+### Added
+
+- Cross-vendor menu-bar pinning (`quotabar.menuBarScope`: `singleVendor` / `allVendors`): optionally pin enabled cards across all ready vendors (Cursor, Antigravity, and GPT) in the menu bar simultaneously, refreshing active and visible vendors concurrently in the background.
+- Active-app auto-follow (`quotabar.autoFollowIDE`): optional single-vendor mode enhancement observing `NSWorkspace` foreground `bundleIdentifier` (no Accessibility permission) to automatically switch to Cursor, Antigravity, or GPT when activating Cursor, Antigravity Desktop/IDE, or supported terminals (`Terminal`, `iTerm2`, `Ghostty`, `Warp`, `Alacritty`, `kitty`, `WezTerm`, `ChatGPT`).
+- Right-click context menu, Launch at Login, Quit, and keyboard shortcuts: right-clicking any menu-bar item opens a native menu with quick vendor switching (including inline summaries), cross-vendor toggle, used/remaining toggle, status-bar style and refresh-interval submenus, Launch at Login (`SMAppService.mainApp`), manual refresh, open console, and Quit; native `NSApp.mainMenu` adds `⌘Q`, `⌘W`, `⌘C`/`⌘A`, `⌘R`, `⌘M`, and `⌘1`/`⌘2`/`⌘3` shortcuts.
+- Menu-bar visual styles (`quotabar.menuBarStyle`: `monochrome` / `tinted` / `microBar`): keeps monochrome as default while adding optional low-glare severity tinting (amber ≥80%, coral red ≥95% or exhausted, amber top-right stale indicator dot) and a 1.5pt bottom micro-progress bar with zero slot-width increase.
+- Zero-extra-request `Period / Today` model distribution toggle and token breakdown tooltips across Cursor and Antigravity, preserving per-model `input / output / cacheWrite / cacheRead` counts and displaying input, output, cache-read, and cache hit rate on hover.
+- Pacing hairline marker (`QuotaPacing`) on quota bars with inline elapsed/remaining window reference text and instant hover explanations, credential-free rolling local burn-rate history (`quotabar.burnHistory` / `QuotaBurnTracker`) estimating recent 1-hour delta and cap ETA or reset survivability, and a collapsible 7-day daily tokens bar chart (`DailyTrendCard`) in the Cursor and Antigravity consoles.
+- Quota threshold alerts and exhaustion recovery notifications (`quotabar.alertSettings`, `quotabar.recoveryWatches`): `UNUserNotificationCenter` alerts with per-window deduplication for usage thresholds (`off` / `80%` / `90%` / `95%`), optional automatic recovery alerts after exhaustion, login-expired alert engine support, and a one-tap recovery bell button on exhausted cards and hover panel footers.
+- Power-aware refresh scheduling (`quotabar.refreshInterval`: `15s` / `30s` / `60s` / `5m`) that pauses timer polling on screen sleep or lock, refreshes immediately on wake/unlock, and automatically backs off in macOS Low Power Mode.
+- Console header preferences popover (gear button) consolidating workflow, alert, login-item, and quit controls, plus optional atomic export of credential-free `~/.cache/quotabar/status.json` (`quotabar.statusExportEnabled`) for tmux/Starship/scripts and one-click copy of a redacted Markdown diagnostic report.
+- Four-language localization (`zh-Hans`, `zh-Hant`, `en`, `ja`) for all 52 new UI, menu, and notification strings.
+
+### Changed
+
+- Added an in-memory file-fingerprint incremental cache (`AntigravityLocalCache`) keyed by `.db` and `-wal` modification times and sizes so Antigravity local conversation scans skip unchanged databases without writing to disk.
+- Split the Antigravity console plan-cycle tile (`AntigravityCycleTile`) into two aligned rows whenever `GM` and `CGM` weekly resets differ by at least one hour so neither countdown truncates, keeping all three summary tiles equal height.
+- Unified rich hover tooltips (`HoverTooltipModifier` + multiline `NameTooltipController`) with `activeAlways` tracking areas so pacing bars, model token breakdowns, and 7-day trend bars respond immediately in both the console and non-activating hover panels.
+- Softened the warning amber hue and progress-bar gradient highlights (`warningAmber`, `warningBar`, `staleDot`) into a calmer muted ochre for easier focus in both light and dark modes.
+- Extracted workflow extensions, active-app matching, power-refresh policy, pacing, burn tracking, alert evaluation, redacted export, and new UI components into focused modules kept within the 180-line view / 220-line logic guidelines.
 
 ## [0.5.0] - 2026-12-24
 

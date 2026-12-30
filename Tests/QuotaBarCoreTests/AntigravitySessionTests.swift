@@ -219,6 +219,14 @@ final class AntigravitySessionTests: XCTestCase {
             AntigravitySummaryCopy.cycleText(now: now, geminiReset: sooner, otherReset: distant),
             "GM 1小时0分钟 · CGM 3天0小时"
         )
+        XCTAssertNil(AntigravitySummaryCopy.splitEntries(now: now, geminiReset: close, otherReset: sooner))
+        XCTAssertEqual(
+            AntigravitySummaryCopy.splitEntries(now: now, geminiReset: sooner, otherReset: distant),
+            [
+                AntigravityCycleEntry(code: "GM", text: "1小时0分钟"),
+                AntigravityCycleEntry(code: "CGM", text: "3天0小时"),
+            ]
+        )
         XCTAssertEqual(AntigravitySummaryCopy.cycleText(now: now, geminiReset: nil, otherReset: nil), "—")
     }
 

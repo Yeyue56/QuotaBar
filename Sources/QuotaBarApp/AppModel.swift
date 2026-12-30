@@ -12,9 +12,18 @@ final class AppModel {
     let languages = LanguagePreference()
     let percentMode = PercentModePreference()
     let visibility = MenuBarVisibilityPreference()
+    let workflow = WorkflowPreference()
+    let alerts = AlertPreference()
+    let burnStore = QuotaBurnStore()
+    let notifier = QuotaNotifier()
+    var burnHistory: BurnHistoryData = BurnHistoryData()
+    var alertState: QuotaAlertState = QuotaAlertState()
+    var powerState: PowerState = PowerState()
+    var launchAtLogin: Bool = LaunchAtLoginService.isEnabled
     private(set) var phases: [MenuBarSlotKind: HoverPhase] = [:]
     private(set) var isRefreshing = false
     var onChange: () -> Void = {}
+    var onLanguageChanged: () -> Void = {}
 
     private var cursorSuccess: Date?
     private var antigravitySuccess: Date?
@@ -66,9 +75,33 @@ final class AppModel {
         } else {
             gpt = .signedOut
         }
-        languages.onChange = { [weak self] in self?.onChange() }
-        percentMode.onChange = { [weak self] in self?.onChange() }
+        burnHistory = burnStore.load()
+        alertState.recoveryWatches = alerts.recoveryWatches
+        languages.onChange = { [weak self] in
+            self?.onLanguageChanged()
+            self?.onChange()
+        }
+        percentMode.onChange = { [weak self] in
+            self?.exportStatusIfEnabled()
+            self?.onChange()
+        }
         visibility.onChange = { [weak self] in self?.onChange() }
+        workflow.onChange = { [weak self] in
+            guard let self else { return }
+            self.exportStatusIfEnabled()
+            self.onChange()
+            if self.workflow.current.scope == .allVendors {
+                Task { await self.refresh(reason: .vendorChanged) }
+            }
+        }
+        alerts.onChange = { [weak self] in
+            guard let self else { return }
+            if self.alerts.settings.threshold != .off || self.alerts.settings.autoNotifyOnRecovery || self.alerts.settings.notifyOnLoginExpired {
+                self.notifier.requestAuthorizationIfNeeded()
+            }
+            self.alertState.recoveryWatches = self.alerts.recoveryWatches
+            self.onChange()
+        }
     }
 
     func slots(now: Date = Date()) -> [MenuBarSlot] {
@@ -116,7 +149,23 @@ final class AppModel {
     }
 
     func refresh(reason: RefreshReason) async {
-        switch vendor {
+        let targets = vendorsForRefresh(reason: reason)
+        guard !targets.isEmpty else { return }
+        if targets.count == 1, let single = targets.first {
+            await refreshVendor(single, reason: reason)
+        } else {
+            let tasks = targets.map { target in
+                Task { await self.refreshVendor(target, reason: reason) }
+            }
+            for task in tasks {
+                await task.value
+            }
+        }
+        handlePostRefreshEffects()
+    }
+
+    private func refreshVendor(_ target: VendorID, reason: RefreshReason) async {
+        switch target {
         case .cursor:
             await refreshCursor(reason)
         case .antigravity:
@@ -161,7 +210,7 @@ final class AppModel {
         } catch {
             return
         }
-        guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+        guard shouldApplyRefresh(startedVendor: .cursor, startedGeneration: started) else { return }
         let token: String
         switch session {
         case .notSignedIn:
@@ -185,7 +234,7 @@ final class AppModel {
                 now: now,
                 calendar: .current
             )
-            guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            guard shouldApplyRefresh(startedVendor: .cursor, startedGeneration: started) else { return }
             if prepared.accessToken != accessToken || prepared.refreshToken != usableRefresh {
                 try? reader.updateTokens(accessToken: prepared.accessToken, refreshToken: prepared.refreshToken)
             }
@@ -194,10 +243,10 @@ final class AppModel {
             setDisplay(DisplayUpdate.success(merged))
             store.save(merged)
         } catch UsageClientError.loginExpired {
-            guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            guard shouldApplyRefresh(startedVendor: .cursor, startedGeneration: started) else { return }
             setDisplay(.loginExpired)
         } catch {
-            guard RefreshGate.shouldApply(startedVendor: .cursor, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            guard shouldApplyRefresh(startedVendor: .cursor, startedGeneration: started) else { return }
             setDisplay(DisplayUpdate.keepingLastSnapshot(current: display, cached: store.load()))
         }
     }
@@ -207,9 +256,9 @@ final class AppModel {
         let now = Date()
         guard RefreshPolicy.shouldRefresh(lastSuccess: antigravitySuccess, now: now, reason: reason) else { return }
         let session = antigravitySession.read()
-        guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+        guard shouldApplyRefresh(startedVendor: .antigravity, startedGeneration: started) else { return }
         if session.needsHubBeforeCloud, let snapshot = await antigravityClient.fetchFromRunningHub(now: now) {
-            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            guard shouldApplyRefresh(startedVendor: .antigravity, startedGeneration: started) else { return }
             antigravitySuccess = snapshot.fetchedAt
             setAntigravity(.ready(snapshot))
             antigravityStore.save(snapshot)
@@ -230,15 +279,15 @@ final class AppModel {
         }
         do {
             let snapshot = try await antigravityClient.fetch(credential: credential, source: source, now: now)
-            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            guard shouldApplyRefresh(startedVendor: .antigravity, startedGeneration: started) else { return }
             antigravitySuccess = snapshot.fetchedAt
             setAntigravity(.ready(snapshot))
             antigravityStore.save(snapshot)
         } catch UsageClientError.unauthorized {
-            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            guard shouldApplyRefresh(startedVendor: .antigravity, startedGeneration: started) else { return }
             setAntigravity(.loginExpired)
         } catch {
-            guard RefreshGate.shouldApply(startedVendor: .antigravity, currentVendor: vendor, startedGeneration: started, currentGeneration: generation) else { return }
+            guard shouldApplyRefresh(startedVendor: .antigravity, startedGeneration: started) else { return }
             if case .ready(var previous) = antigravity {
                 previous.stale = true
                 setAntigravity(.ready(previous))

@@ -61,13 +61,22 @@ public struct AntigravityModel: Equatable, Sendable, Codable {
     /// 该模型自己的已用比例，0 到 1。没有 Tokens 计数时，进度条用这个比例。
     public var usedFraction: Double?
     public var resetAt: Date?
+    public var breakdown: TokenBreakdown?
 
-    public init(name: String, usage: Int?, key: String = "", usedFraction: Double? = nil, resetAt: Date? = nil) {
+    public init(
+        name: String,
+        usage: Int?,
+        key: String = "",
+        usedFraction: Double? = nil,
+        resetAt: Date? = nil,
+        breakdown: TokenBreakdown? = nil
+    ) {
         self.name = name
         self.usage = usage
         self.key = key
         self.usedFraction = usedFraction
         self.resetAt = resetAt
+        self.breakdown = breakdown
     }
 }
 
@@ -91,6 +100,8 @@ public struct AntigravityPool: Equatable, Sendable, Codable {
     public var periodTokens: Int?
     /// 本地日历今日、且落在本池每周窗口内的 Tokens。没有扫到本周用量时为空。
     public var todayTokens: Int?
+    public var todayModels: [AntigravityModel]
+    public var dailyTokens: [DailyTokenBucket]
 
     public init(
         usedPercent: Double?,
@@ -98,7 +109,9 @@ public struct AntigravityPool: Equatable, Sendable, Codable {
         weekly: QuotaWindow?,
         models: [AntigravityModel],
         periodTokens: Int? = nil,
-        todayTokens: Int? = nil
+        todayTokens: Int? = nil,
+        todayModels: [AntigravityModel] = [],
+        dailyTokens: [DailyTokenBucket] = []
     ) {
         self.usedPercent = usedPercent
         self.fiveHour = fiveHour
@@ -106,6 +119,24 @@ public struct AntigravityPool: Equatable, Sendable, Codable {
         self.models = models
         self.periodTokens = periodTokens
         self.todayTokens = todayTokens
+        self.todayModels = todayModels
+        self.dailyTokens = dailyTokens
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case usedPercent, fiveHour, weekly, models, periodTokens, todayTokens, todayModels, dailyTokens
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        usedPercent = try c.decodeIfPresent(Double.self, forKey: .usedPercent)
+        fiveHour = try c.decodeIfPresent(QuotaWindow.self, forKey: .fiveHour)
+        weekly = try c.decodeIfPresent(QuotaWindow.self, forKey: .weekly)
+        models = try c.decodeIfPresent([AntigravityModel].self, forKey: .models) ?? []
+        periodTokens = try c.decodeIfPresent(Int.self, forKey: .periodTokens)
+        todayTokens = try c.decodeIfPresent(Int.self, forKey: .todayTokens)
+        todayModels = try c.decodeIfPresent([AntigravityModel].self, forKey: .todayModels) ?? []
+        dailyTokens = try c.decodeIfPresent([DailyTokenBucket].self, forKey: .dailyTokens) ?? []
     }
 
     public static let empty = AntigravityPool(usedPercent: nil, fiveHour: nil, weekly: nil, models: [])
@@ -326,13 +357,22 @@ public struct AntigravityModelRow: Equatable, Sendable {
     public var percentText: String
     public var amountText: String
     public var showsBar: Bool
+    public var breakdown: TokenBreakdown?
 
-    public init(name: String, fraction: Double, percentText: String, amountText: String, showsBar: Bool) {
+    public init(
+        name: String,
+        fraction: Double,
+        percentText: String,
+        amountText: String,
+        showsBar: Bool,
+        breakdown: TokenBreakdown? = nil
+    ) {
         self.name = name
         self.fraction = fraction
         self.percentText = percentText
         self.amountText = amountText
         self.showsBar = showsBar
+        self.breakdown = breakdown
     }
 }
 
@@ -351,7 +391,8 @@ public enum AntigravityPanelCopy {
                     fraction: fraction,
                     percentText: PercentText.format(Double(usage) / Double(total) * 100),
                     amountText: TokenQuantity.format(usage),
-                    showsBar: true
+                    showsBar: true,
+                    breakdown: model.breakdown
                 )
             }
             if let used = model.usedFraction, used.isFinite, (0...1).contains(used), used > 0 {
@@ -360,7 +401,8 @@ public enum AntigravityPanelCopy {
                     fraction: used,
                     percentText: PercentText.format(used * 100),
                     amountText: "—",
-                    showsBar: true
+                    showsBar: true,
+                    breakdown: model.breakdown
                 )
             }
             return nil

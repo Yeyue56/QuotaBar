@@ -11,6 +11,9 @@ struct GPTMeterView: View {
     var now: Date
     var mode: PercentDisplayMode = .used
     var windowIndex: Int? = nil
+    var burnHistory: BurnHistoryData = BurnHistoryData()
+    var recoveryWatches: Set<String> = []
+    var onToggleRecoveryWatch: ((String) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -22,9 +25,16 @@ struct GPTMeterView: View {
                     tint: info.tint
                 )
             } else if case .ready(let snapshot) = display {
-                let windows = displayedWindows(from: snapshot)
-                ForEach(Array(windows.enumerated()), id: \.offset) { index, window in
-                    if index > 0 {
+                let keys = GPTWindowKey.keys(for: snapshot.windows)
+                let indices = displayedIndices(from: snapshot)
+                ForEach(Array(indices.enumerated()), id: \.offset) { offset, idx in
+                    let window = snapshot.windows[idx]
+                    let poolKey = QuotaPoolID.gptWindow(keys[idx])
+                    let pacing = QuotaPacing.duration(forGPTWindowCode: window.code).flatMap {
+                        QuotaPacing.evaluate(usedPercent: window.usedPercent, now: now, resetAt: window.resetAt, duration: $0)
+                    }
+                    let burn = QuotaBurnAnalyzer.estimate(samples: burnHistory.samples[poolKey] ?? [], currentUsedPercent: window.usedPercent, resetAt: window.resetAt, now: now)
+                    if offset > 0 {
                         Divider()
                     }
                     VStack(alignment: .leading, spacing: 6) {
@@ -34,7 +44,7 @@ struct GPTMeterView: View {
                             tint: QuotaPercentStyle.color(usedPercent: window.usedPercent, mode: mode),
                             trailingText: L10n.providerName(snapshot.providerName)
                         )
-                        GPTWindowRows(window: window, mode: mode)
+                        GPTWindowRows(window: window, mode: mode, pacing: pacing, burn: burn, now: now)
                         if let reset = window.resetAt {
                             Text(L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: reset)))
                                 .font(.caption2)
@@ -42,17 +52,32 @@ struct GPTMeterView: View {
                         }
                     }
                 }
-                PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.stale)
+                PopoverFooter(
+                    fetchedAt: snapshot.fetchedAt,
+                    now: now,
+                    stale: snapshot.stale,
+                    recoveryWatch: footerRecoveryWatch(snapshot: snapshot, keys: keys, indices: indices)
+                )
             }
         }
         .padding(14)
         .frame(width: 320, alignment: .leading)
     }
 
-    private func displayedWindows(from snapshot: GPTSnapshot) -> [GPTWindow] {
+    private func displayedIndices(from snapshot: GPTSnapshot) -> [Int] {
         if let windowIndex, snapshot.windows.indices.contains(windowIndex) {
-            return [snapshot.windows[windowIndex]]
+            return [windowIndex]
         }
-        return snapshot.windows
+        return Array(snapshot.windows.indices)
+    }
+
+    private func footerRecoveryWatch(snapshot: GPTSnapshot, keys: [String], indices: [Int]) -> (isWatching: Bool, onToggle: () -> Void)? {
+        guard indices.count == 1, let idx = indices.first, let onToggleRecoveryWatch else { return nil }
+        let window = snapshot.windows[idx]
+        let exhausted = QuotaDepletion.gptResetAt(windowAt: idx, in: snapshot.windows, now: now) != nil
+            || QuotaDepletion.isExhausted(usedPercent: window.usedPercent)
+        guard exhausted else { return nil }
+        let poolKey = QuotaPoolID.gptWindow(keys[idx])
+        return (recoveryWatches.contains(poolKey), { onToggleRecoveryWatch(poolKey) })
     }
 }

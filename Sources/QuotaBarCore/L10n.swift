@@ -5,7 +5,7 @@ import Foundation
  * 职责：按当前语言取出固定句子，或把数字填进句子。
  * 边界：不决定当前语言，不访问网络。
  */
-public enum L10nKey: Sendable {
+public enum L10nKey: CaseIterable, Sendable {
     case refreshLogin, refreshHelp, hoverHint, recheckLogin, recheck, openConsole, languageHelp
     case signedOut, loginExpired, waitingKeychain, temporarilyUnavailable, stale, updated
     case desktopApp, ide, justUpdated, minutesAgo, updatedAt, staleWithTime, joined
@@ -23,6 +23,19 @@ public enum L10nKey: Sendable {
     case currentProvider, provider, credits, status, usedValue, balance, daily, window, gptNoData, noData, vendorPicker
     case percentModeLabel, percentModeUsed, percentModeRemaining, percentModeHelp
     case menuBarShownHelp, menuBarHiddenHelp, menuBarToggleLabel, allHiddenTitle, allHiddenMessage
+    case menuBarScopeLabel, scopeSingleVendor, scopeAllVendors
+    case menuBarStyleLabel, styleMonochrome, styleTinted, styleMicroBar
+    case refreshIntervalLabel, intervalSeconds, intervalMinutes
+    case launchAtLogin, quitApp, settingsTitle, settingsHelp, autoFollowIDE, autoFollowIDEHelp
+    case scopePeriod, scopeToday, noTodayModelUsage, tokenBreakdownFormat, cacheHitRate
+    case paceAhead, paceOnTrack, paceComfortable, paceTimeElapsed, paceTimeRemaining, paceTooltipUsed, paceTooltipRemaining
+    case burnRateETA, burnRateSafe, lastHourDelta
+    case sevenDayTrend, noTrendData
+    case alertsSection, thresholdAlertLabel, thresholdOff, autoRecoveryAlert
+    case watchRecoveryHelp, watchingRecoveryHelp
+    case notifyThresholdTitle, notifyThresholdBody, notifyExhaustedTitle, notifyExhaustedBody
+    case notifyRecoveredTitle, notifyRecoveredBody, notifyLoginExpiredTitle, notifyLoginExpiredBody
+    case statusExportLabel, statusExportHelp, copyDiagnostics, diagnosticsCopied, powerSavingHint
 }
 
 public enum L10n {

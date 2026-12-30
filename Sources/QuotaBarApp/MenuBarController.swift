@@ -15,6 +15,7 @@ final class MenuBarController: NSObject {
     private let clock = HoverClock()
     private let hosting: NSHostingView<MeterHoverRoot>
     private let console = ConsoleController()
+    private let contextMenu = StatusContextMenuController()
     private var shownLayout: [SlotLayoutKey] = []
     private var outsideMonitor: Any?
     private var tickWork: DispatchWorkItem?
@@ -121,6 +122,10 @@ final class MenuBarController: NSObject {
                 self.model.send(slot.kind, .clickItem)
             }
         }
+        tracking.onRightClick = { [weak self, weak button] in
+            guard let self, let button else { return }
+            self.showContextMenu(from: button)
+        }
         button?.addSubview(tracking)
         // 单击由按钮动作发出。子视图若参与命中测试，会挡住这个动作。
         button?.target = tracking
@@ -129,18 +134,55 @@ final class MenuBarController: NSObject {
         return StatusEntry(item: item, twoLine: twoLine)
     }
 
+    private func showContextMenu(from button: NSStatusBarButton) {
+        if let visibleSlot {
+            model.send(visibleSlot, .clickOutside)
+        }
+        let actions = StatusContextMenuActions(
+            activeVendor: model.vendor,
+            vendorSummaries: model.vendorSummaries(),
+            scope: model.workflow.current.scope,
+            percentMode: model.percentMode.current,
+            visualStyle: model.workflow.current.visualStyle,
+            refreshInterval: model.workflow.current.refreshInterval,
+            launchAtLogin: model.launchAtLogin,
+            selectVendor: { [weak self] target in self?.model.select(target) },
+            setScope: { [weak self] next in self?.model.workflow.setScope(next) },
+            togglePercentMode: { [weak self] in
+                guard let self else { return }
+                self.model.percentMode.select(self.model.percentMode.current == .used ? .remaining : .used)
+            },
+            setVisualStyle: { [weak self] next in self?.model.workflow.setVisualStyle(next) },
+            setRefreshInterval: { [weak self] next in self?.model.workflow.setRefreshInterval(next) },
+            toggleLaunchAtLogin: { [weak self] in self?.model.toggleLaunchAtLogin() },
+            refreshNow: { [weak self] in self?.model.manualRefresh() },
+            openConsole: { [weak self] in self?.openConsole() },
+            quitApp: { [weak self] in self?.model.quitApp() }
+        )
+        contextMenu.popUp(from: button, actions: actions)
+    }
+
     private func sync() {
-        let slots = model.slots()
+        let enriched = model.enrichedSlots()
+        let slots = enriched.map(\.slot)
         let layout = slots.map { SlotLayoutKey(kind: $0.kind, width: $0.width) }
         if shownLayout != layout {
             rebuild(slots: slots)
             model.prunePhases(keeping: slots.map(\.kind))
         }
-        for slot in slots {
+        let style = model.workflow.current.visualStyle
+        let mode = model.percentMode.current
+        for item in enriched {
+            let slot = item.slot
             guard let entry = entries[slot.kind] else { continue }
             if let twoLine = entry.twoLine {
                 twoLine.abbreviation = slot.label.abbreviation
                 twoLine.percentText = slot.label.percentText
+                twoLine.visualStyle = style
+                twoLine.severity = item.severity
+                twoLine.fillFraction = item.fillFraction
+                twoLine.isStale = item.isStale
+                twoLine.mode = mode
                 twoLine.needsDisplay = true
             }
             entry.item.button?.setAccessibilityLabel(slot.label.accessibilityText)
@@ -154,7 +196,10 @@ final class MenuBarController: NSObject {
                 antigravity: model.antigravity,
                 gpt: model.gpt,
                 clock: clock,
-                mode: model.percentMode.current,
+                mode: mode,
+                burnHistory: model.burnHistory,
+                recoveryWatches: model.alerts.recoveryWatches,
+                onToggleRecoveryWatch: { [weak self] key in self?.model.toggleRecoveryWatch(key) },
                 openConsole: { [weak self] in self?.openConsole() }
             )
             clock.start()

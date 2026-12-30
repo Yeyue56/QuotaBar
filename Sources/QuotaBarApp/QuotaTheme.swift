@@ -161,7 +161,7 @@ struct SummaryMetricTile: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(Color.primary.opacity(0.04))
@@ -170,6 +170,7 @@ struct SummaryMetricTile: View {
             RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.07), lineWidth: 0.75)
         )
+        .help(value)
     }
 }
 

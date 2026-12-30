@@ -12,6 +12,9 @@ struct GPTConsoleSection: View {
     var now: Date
     var mode: PercentDisplayMode = .used
     var visibility: MenuBarVisibilityPreference
+    var burnHistory: BurnHistoryData = BurnHistoryData()
+    var recoveryWatches: Set<String> = []
+    var onToggleRecoveryWatch: ((String) -> Void)? = nil
     var refresh: () -> Void
 
     var body: some View {
@@ -43,6 +46,13 @@ struct GPTConsoleSection: View {
         let keys = GPTWindowKey.keys(for: snapshot.windows)
         ForEach(Array(snapshot.windows.enumerated()), id: \.offset) { index, window in
             let key = keys[index]
+            let poolKey = QuotaPoolID.gptWindow(key)
+            let exhausted = QuotaDepletion.gptResetAt(windowAt: index, in: snapshot.windows, now: now) != nil
+                || QuotaDepletion.isExhausted(usedPercent: window.usedPercent)
+            let pacing = QuotaPacing.duration(forGPTWindowCode: window.code).flatMap {
+                QuotaPacing.evaluate(usedPercent: window.usedPercent, now: now, resetAt: window.resetAt, duration: $0)
+            }
+            let burn = QuotaBurnAnalyzer.estimate(samples: burnHistory.samples[poolKey] ?? [], currentUsedPercent: window.usedPercent, resetAt: window.resetAt, now: now)
             QuotaCard {
                 CardVisibilityHeader(
                     code: window.code,
@@ -50,9 +60,11 @@ struct GPTConsoleSection: View {
                     tint: QuotaPercentStyle.color(usedPercent: window.usedPercent, mode: mode),
                     trailingText: window.resetAt.map { L10n.format(.afterReset, ResetCountdown.text(now: now, resetAt: $0)) },
                     isShownInMenuBar: visibility.isVisible(key),
-                    onToggle: { visibility.setVisible($0, for: key) }
+                    onToggle: { visibility.setVisible($0, for: key) },
+                    isRecoveryWatching: exhausted && onToggleRecoveryWatch != nil ? recoveryWatches.contains(poolKey) : nil,
+                    onToggleRecoveryWatch: exhausted && onToggleRecoveryWatch != nil ? { onToggleRecoveryWatch?(poolKey) } : nil
                 )
-                GPTWindowRows(window: window, mode: mode)
+                GPTWindowRows(window: window, mode: mode, pacing: pacing, burn: burn, now: now)
             }
         }
     }
@@ -61,6 +73,9 @@ struct GPTConsoleSection: View {
 struct GPTWindowRows: View {
     var window: GPTWindow
     var mode: PercentDisplayMode = .used
+    var pacing: QuotaPacingInfo? = nil
+    var burn: BurnEstimate? = nil
+    var now: Date = Date()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -73,10 +88,13 @@ struct GPTWindowRows: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
-                QuotaMeterBar(
+                QuotaPacingBar(
                     fraction: fraction,
-                    gradient: QuotaPercentStyle.gradient(usedPercent: window.usedPercent, mode: mode)
+                    gradient: QuotaPercentStyle.gradient(usedPercent: window.usedPercent, mode: mode),
+                    pacing: pacing,
+                    mode: mode
                 )
+                QuotaPacingCaption(pacing: pacing, burn: burn, mode: mode, now: now)
             }
             HStack {
                 if window.usedPercent != nil, mode == .remaining {

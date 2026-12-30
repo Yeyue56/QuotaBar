@@ -202,7 +202,8 @@ public struct PeriodUsageClient: Sendable {
             fetchedAt: now,
             cursorStale: false,
             grokStale: grokStale,
-            periodEnd: percents.periodEnd
+            periodEnd: percents.periodEnd,
+            periodStart: percents.periodStart
         )
     }
 
