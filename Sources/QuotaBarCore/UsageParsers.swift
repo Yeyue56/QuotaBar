@@ -67,20 +67,25 @@ public enum AggregationParser {
               let rows = CursorJSON.array(root, key: "aggregations") else {
             throw PeriodUsageParserError.unrecognized
         }
-        var totals: [String: Int] = [:]
+        var breakdowns: [String: TokenBreakdown] = [:]
         for row in rows {
             guard let name = row["modelIntent"] as? String, !name.isEmpty else { continue }
-            let tokens = tokenCount(row)
-            totals[name, default: 0] += tokens
+            breakdowns[name] = (breakdowns[name] ?? .zero) + breakdown(row)
         }
-        return totals.map { ModelUsage(name: $0.key, tokens: $0.value) }
+        return breakdowns.map { name, part in
+            let hasPositive = part.inputTokens > 0 || part.outputTokens > 0
+                || part.cacheWriteTokens > 0 || part.cacheReadTokens > 0
+            return ModelUsage(name: name, tokens: part.totalTokens, breakdown: hasPositive ? part : nil)
+        }
     }
 
-    private static func tokenCount(_ row: [String: Any]) -> Int {
-        let keys = ["inputTokens", "outputTokens", "cacheWriteTokens", "cacheReadTokens"]
-        return keys.reduce(0) { partial, key in
-            partial + (CursorJSON.firstInt(row, keys: [key]) ?? 0)
-        }
+    private static func breakdown(_ row: [String: Any]) -> TokenBreakdown {
+        TokenBreakdown(
+            inputTokens: CursorJSON.firstInt(row, keys: ["inputTokens"]) ?? 0,
+            outputTokens: CursorJSON.firstInt(row, keys: ["outputTokens"]) ?? 0,
+            cacheWriteTokens: CursorJSON.firstInt(row, keys: ["cacheWriteTokens"]) ?? 0,
+            cacheReadTokens: CursorJSON.firstInt(row, keys: ["cacheReadTokens"]) ?? 0
+        )
     }
 }
 
@@ -100,13 +105,15 @@ public enum PoolAssembler {
                 percent: cursorPercent,
                 periodTokens: sum(periodCursor),
                 todayTokens: sum(todayCursor),
-                models: periodCursor
+                models: periodCursor,
+                todayModels: todayCursor
             ),
             ModelPool(
                 percent: otherPercent,
                 periodTokens: sum(periodOther),
                 todayTokens: sum(todayOther),
-                models: periodOther
+                models: periodOther,
+                todayModels: todayOther
             )
         )
     }

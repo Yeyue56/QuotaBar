@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var model: AppModel?
     private var menuBar: MenuBarController?
     private var refresher: RefreshLoop?
+    private var mainMenu: AppMainMenuController?
     private let redirects = RefuseRedirects()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -46,6 +47,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             gptStore: GPTSnapshotStore()
         )
         self.model = model
+        let appMenu = AppMainMenuController(
+            onRefresh: { [weak model] in model?.manualRefresh() },
+            onSelectVendor: { [weak model] target in model?.select(target) },
+            onTogglePercentMode: { [weak model] in
+                guard let model else { return }
+                model.percentMode.select(model.percentMode.current == .used ? .remaining : .used)
+            },
+            onQuit: { [weak model] in model?.quitApp() }
+        )
+        appMenu.install()
+        model.onLanguageChanged = { [weak appMenu] in appMenu?.refreshTitles() }
+        mainMenu = appMenu
         menuBar = MenuBarController(model: model)
         let refresher = RefreshLoop(model: model)
         refresher.start()

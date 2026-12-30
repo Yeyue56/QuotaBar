@@ -75,19 +75,28 @@ public enum DisplayUpdate {
         if copy.periodEnd == nil {
             copy.periodEnd = previous.periodEnd
         }
+        if copy.periodStart == nil {
+            copy.periodStart = previous.periodStart
+        }
         return copy
     }
 
     /// 新响应没有本期 Tokens 时，沿用上一份 Tokens 和模型行。0 表示服务端确认没有用量，不沿用。
     private static func fillingMissingTokens(incoming: ModelPool, previous: ModelPool) -> ModelPool {
-        guard incoming.periodTokens == nil, previous.periodTokens != nil else { return incoming }
         var copy = incoming
-        copy.periodTokens = previous.periodTokens
-        if copy.todayTokens == nil {
-            copy.todayTokens = previous.todayTokens
+        if copy.periodTokens == nil, previous.periodTokens != nil {
+            copy.periodTokens = previous.periodTokens
+            if copy.models.isEmpty {
+                copy.models = previous.models
+            }
         }
-        if copy.models.isEmpty {
-            copy.models = previous.models
+        if copy.todayTokens == nil, previous.todayTokens != nil {
+            copy.todayTokens = previous.todayTokens
+            if copy.todayModels.isEmpty {
+                copy.todayModels = previous.todayModels
+            }
+        } else if copy.todayModels.isEmpty, let today = copy.todayTokens, today > 0, !previous.todayModels.isEmpty {
+            copy.todayModels = previous.todayModels
         }
         return copy
     }

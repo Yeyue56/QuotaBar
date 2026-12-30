@@ -17,12 +17,7 @@ extension AppModel {
         let providerChanged = gptClient.reader.read().providerID != shownID
         guard providerChanged || RefreshPolicy.shouldRefresh(lastSuccess: gptSuccess, now: now, reason: reason) else { return }
         let result = await gptClient.fetch(now: now)
-        guard RefreshGate.shouldApply(
-            startedVendor: .gpt,
-            currentVendor: vendor,
-            startedGeneration: started,
-            currentGeneration: generation
-        ) else { return }
+        guard shouldApplyRefresh(startedVendor: .gpt, startedGeneration: started) else { return }
         let next = GPTDisplayUpdate.applying(previous: gpt, result: result)
         if case .ready(let snapshot) = next {
             if snapshot.notice == nil {

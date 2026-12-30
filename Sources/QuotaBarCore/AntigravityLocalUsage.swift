@@ -12,12 +12,29 @@ public struct AntigravityLocalTokens: Equatable, Sendable {
     public var other: [AntigravityModel]
     public var geminiToday: Int
     public var otherToday: Int
+    public var geminiTodayModels: [AntigravityModel]
+    public var otherTodayModels: [AntigravityModel]
+    public var geminiDaily: [DailyTokenBucket]
+    public var otherDaily: [DailyTokenBucket]
 
-    public init(gemini: [AntigravityModel], other: [AntigravityModel], geminiToday: Int = 0, otherToday: Int = 0) {
+    public init(
+        gemini: [AntigravityModel],
+        other: [AntigravityModel],
+        geminiToday: Int = 0,
+        otherToday: Int = 0,
+        geminiTodayModels: [AntigravityModel] = [],
+        otherTodayModels: [AntigravityModel] = [],
+        geminiDaily: [DailyTokenBucket] = [],
+        otherDaily: [DailyTokenBucket] = []
+    ) {
         self.gemini = gemini
         self.other = other
         self.geminiToday = geminiToday
         self.otherToday = otherToday
+        self.geminiTodayModels = geminiTodayModels
+        self.otherTodayModels = otherTodayModels
+        self.geminiDaily = geminiDaily
+        self.otherDaily = otherDaily
     }
 
     public static let empty = AntigravityLocalTokens(gemini: [], other: [])
@@ -32,101 +49,92 @@ public enum AntigravityLocalUsage {
         ]
     }
 
-    /// 一次只读扫描最近修改过的会话库。每周用量按各池起点累计，今日用量再要求不早于本地日历零点。
+    /// 一次只读扫描最近修改过的会话库。未变化文件复用内存缓存，每周用量按各池起点累计，今日用量再要求不早于本地日历零点。
     public static func read(
         directories: [URL] = defaultDirectories(),
         geminiStart: Date,
         otherStart: Date,
-        dayStart: Date? = nil
+        dayStart: Date? = nil,
+        calendar: Calendar = .current,
+        cache: AntigravityLocalCache? = .shared
     ) -> AntigravityLocalTokens {
-        var geminiTotals: [String: Int] = [:]
-        var otherTotals: [String: Int] = [:]
-        var geminiToday = 0
-        var otherToday = 0
         let earliest = min(geminiStart, otherStart)
-        let geminiUnix = geminiStart.timeIntervalSince1970
-        let otherUnix = otherStart.timeIntervalSince1970
-        let todayUnix = (dayStart ?? Calendar.current.startOfDay(for: Date())).timeIntervalSince1970
+        let todayUnix = (dayStart ?? calendar.startOfDay(for: Date())).timeIntervalSince1970
+        var aggregator = AntigravityLocalAggregator(
+            geminiUnix: geminiStart.timeIntervalSince1970,
+            otherUnix: otherStart.timeIntervalSince1970,
+            todayUnix: todayUnix,
+            calendar: calendar
+        )
+        var activePaths = Set<String>()
         let fm = FileManager.default
 
         for directory in directories {
             guard let files = try? fm.contentsOfDirectory(
                 at: directory,
-                includingPropertiesForKeys: [.contentModificationDateKey],
+                includingPropertiesForKeys: nil,
                 options: [.skipsHiddenFiles]
             ) else {
                 continue
             }
             for file in files where file.pathExtension == "db" {
-                if let modified = latestModificationDate(of: file), modified < earliest {
+                let fingerprint = ConversationFileFingerprint.capture(for: file)
+                if let modified = fingerprint.latestModificationDate, modified < earliest {
                     continue
                 }
-                scanDatabase(
-                    at: file,
-                    geminiUnix: geminiUnix,
-                    otherUnix: otherUnix,
-                    todayUnix: todayUnix,
-                    geminiTotals: &geminiTotals,
-                    otherTotals: &otherTotals,
-                    geminiToday: &geminiToday,
-                    otherToday: &otherToday
-                )
+                let path = file.path
+                activePaths.insert(path)
+                if let cached = cache?.steps(for: path, fingerprint: fingerprint) {
+                    aggregator.add(cached)
+                } else if let parsed = extractSteps(from: file) {
+                    cache?.store(parsed, for: path, fingerprint: fingerprint)
+                    aggregator.add(parsed)
+                }
             }
         }
-
-        return AntigravityLocalTokens(
-            gemini: geminiTotals.map { AntigravityModel(name: $0.key, usage: $0.value, key: $0.key) },
-            other: otherTotals.map { AntigravityModel(name: $0.key, usage: $0.value, key: $0.key) },
-            geminiToday: geminiToday,
-            otherToday: otherToday
-        )
+        cache?.evict(keeping: activePaths, earliest: earliest)
+        return aggregator.build()
     }
 
     /// 把本机统计到的模型 Tokens 合并进 GM 与 CGM。不改动接口给出的 5 小时和每周配额窗口。
     public static func apply(_ local: AntigravityLocalTokens, to boards: AntigravityBoards) -> AntigravityBoards {
         var gemini = boards.gemini
         var other = boards.other
-        applyPool(models: local.gemini, today: local.geminiToday, to: &gemini)
-        applyPool(models: local.other, today: local.otherToday, to: &other)
+        applyPool(
+            models: local.gemini,
+            today: local.geminiToday,
+            todayModels: local.geminiTodayModels,
+            dailyTokens: local.geminiDaily,
+            to: &gemini
+        )
+        applyPool(
+            models: local.other,
+            today: local.otherToday,
+            todayModels: local.otherTodayModels,
+            dailyTokens: local.otherDaily,
+            to: &other
+        )
         return AntigravityBoards(gemini: gemini, other: other)
     }
 
-    private static func applyPool(models: [AntigravityModel], today: Int, to pool: inout AntigravityPool) {
+    private static func applyPool(
+        models: [AntigravityModel],
+        today: Int,
+        todayModels: [AntigravityModel],
+        dailyTokens: [DailyTokenBucket],
+        to pool: inout AntigravityPool
+    ) {
         let positive = models.filter { ($0.usage ?? 0) > 0 }
         guard !positive.isEmpty else { return }
         pool.models = AntigravityQuota.sorted(positive)
         pool.periodTokens = positive.compactMap(\.usage).reduce(0, +)
         pool.todayTokens = today
+        pool.todayModels = AntigravityQuota.sorted(todayModels.filter { ($0.usage ?? 0) > 0 })
+        pool.dailyTokens = DailyBucketMerge.merge(dailyTokens, [], maxDays: 7)
     }
 
-    /// 活跃会话可能把新记录写在 `-wal` 里，主库 mtime 会滞后。比较两者较新的修改时间。
-    private static func latestModificationDate(of database: URL) -> Date? {
-        let dbDate = try? database.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-        let walURL = URL(fileURLWithPath: database.path + "-wal")
-        let walDate = try? walURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
-        switch (dbDate, walDate) {
-        case let (a?, b?):
-            return max(a, b)
-        case let (a?, nil):
-            return a
-        case let (nil, b?):
-            return b
-        case (nil, nil):
-            return nil
-        }
-    }
-
-    private static func scanDatabase(
-        at url: URL,
-        geminiUnix: TimeInterval,
-        otherUnix: TimeInterval,
-        todayUnix: TimeInterval,
-        geminiTotals: inout [String: Int],
-        otherTotals: inout [String: Int],
-        geminiToday: inout Int,
-        otherToday: inout Int
-    ) {
-        guard let db = openReadOnly(url) else { return }
+    private static func extractSteps(from url: URL) -> [CachedStepSummary]? {
+        guard let db = openReadOnly(url) else { return nil }
         defer { sqlite3_close(db) }
 
         var responseModels: [String: String] = [:]
@@ -135,12 +143,11 @@ public enum AntigravityLocalUsage {
             parseGenMetadata(data, responseModels: &responseModels, enumModels: &enumModels)
         }
 
-        let earliestUnix = min(geminiUnix, otherUnix)
         var seenResponseIDs = Set<String>()
+        var summaries: [CachedStepSummary] = []
         queryBlobs(db, sql: "SELECT metadata FROM steps WHERE metadata IS NOT NULL;") { data in
             guard let record = parseStepMetadata(data),
-                  record.createdUnix >= earliestUnix,
-                  record.totalTokens > 0 else {
+                  record.breakdown.totalTokens > 0 else {
                 return
             }
             if let responseID = record.responseID, !responseID.isEmpty {
@@ -150,20 +157,13 @@ public enum AntigravityLocalUsage {
                 ?? record.modelEnum.flatMap { enumModels[$0] }
                 ?? record.modelEnum.map { "model-\($0)" }
             guard let modelName, !modelName.isEmpty else { return }
-            if AntigravityQuota.isGemini(modelName) {
-                if record.createdUnix >= geminiUnix {
-                    geminiTotals[modelName, default: 0] += record.totalTokens
-                    if record.createdUnix >= todayUnix {
-                        geminiToday += record.totalTokens
-                    }
-                }
-            } else if record.createdUnix >= otherUnix {
-                otherTotals[modelName, default: 0] += record.totalTokens
-                if record.createdUnix >= todayUnix {
-                    otherToday += record.totalTokens
-                }
-            }
+            summaries.append(CachedStepSummary(
+                createdUnix: record.createdUnix,
+                modelName: modelName,
+                breakdown: record.breakdown
+            ))
         }
+        return summaries
     }
 
     /// 优先用 `mode=ro` 以读取 WAL；若目录不可写 `-shm` 则退回 `immutable=1`，始终不写盘。
@@ -240,7 +240,7 @@ public enum AntigravityLocalUsage {
         var createdUnix: TimeInterval
         var modelEnum: UInt64?
         var responseID: String?
-        var totalTokens: Int
+        var breakdown: TokenBreakdown
     }
 
     /// `steps.metadata` 的字段 1 是创建时间 `{1: seconds}`，字段 9 是当次调用用量（2 输入、3 输出、5 缓存读取、11 响应 ID）。
@@ -278,11 +278,17 @@ public enum AntigravityLocalUsage {
         guard !sum.overflow else { return nil }
         let total = sum.partialValue.addingReportingOverflow(cacheRead)
         guard !total.overflow, total.partialValue <= UInt64(Int.max) else { return nil }
+        let breakdown = TokenBreakdown(
+            inputTokens: Int(input),
+            outputTokens: Int(output),
+            cacheWriteTokens: 0,
+            cacheReadTokens: Int(cacheRead)
+        )
         return StepUsageRecord(
             createdUnix: createdSeconds,
             modelEnum: modelEnum,
             responseID: responseID,
-            totalTokens: Int(total.partialValue)
+            breakdown: breakdown
         )
     }
 }

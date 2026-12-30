@@ -13,6 +13,8 @@ struct CardVisibilityHeader: View {
     var trailingText: String? = nil
     var isShownInMenuBar: Bool
     var onToggle: (Bool) -> Void
+    var isRecoveryWatching: Bool? = nil
+    var onToggleRecoveryWatch: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 8) {
@@ -22,6 +24,9 @@ struct CardVisibilityHeader: View {
                 tint: tint,
                 trailingText: trailingText
             )
+            if let isRecoveryWatching, let onToggleRecoveryWatch {
+                RecoveryBellButton(isWatching: isRecoveryWatching, onToggle: onToggleRecoveryWatch)
+            }
             Toggle("", isOn: Binding(get: { isShownInMenuBar }, set: { onToggle($0) }))
                 .toggleStyle(.switch)
                 .controlSize(.mini)

@@ -8,10 +8,12 @@ import Foundation
 public struct ModelUsage: Equatable, Sendable, Codable {
     public var name: String
     public var tokens: Int
+    public var breakdown: TokenBreakdown?
 
-    public init(name: String, tokens: Int) {
+    public init(name: String, tokens: Int, breakdown: TokenBreakdown? = nil) {
         self.name = name
         self.tokens = tokens
+        self.breakdown = breakdown
     }
 }
 
@@ -22,12 +24,37 @@ public struct ModelPool: Equatable, Sendable, Codable {
     public var periodTokens: Int?
     public var todayTokens: Int?
     public var models: [ModelUsage]
+    public var todayModels: [ModelUsage]
 
-    public init(percent: Double?, periodTokens: Int?, todayTokens: Int?, models: [ModelUsage]) {
+    public init(
+        percent: Double?,
+        periodTokens: Int?,
+        todayTokens: Int?,
+        models: [ModelUsage],
+        todayModels: [ModelUsage] = []
+    ) {
         self.percent = percent
         self.periodTokens = periodTokens
         self.todayTokens = todayTokens
         self.models = models
+        self.todayModels = todayModels
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case percent
+        case periodTokens
+        case todayTokens
+        case models
+        case todayModels
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        percent = try container.decodeIfPresent(Double.self, forKey: .percent)
+        periodTokens = try container.decodeIfPresent(Int.self, forKey: .periodTokens)
+        todayTokens = try container.decodeIfPresent(Int.self, forKey: .todayTokens)
+        models = try container.decodeIfPresent([ModelUsage].self, forKey: .models) ?? []
+        todayModels = try container.decodeIfPresent([ModelUsage].self, forKey: .todayModels) ?? []
     }
 
     public static let empty = ModelPool(percent: nil, periodTokens: nil, todayTokens: nil, models: [])
@@ -63,6 +90,8 @@ public struct UsageSnapshot: Equatable, Sendable, Codable {
     public var grokStale: Bool
     /// 套餐周期结束时间，来自 billingCycleEnd。没有该字段时不推断到期日。
     public var periodEnd: Date?
+    /// 套餐周期开始时间，来自 billingCycleStart。没有该字段时不推断起点。
+    public var periodStart: Date?
 
     public init(
         cursorModels: ModelPool,
@@ -71,7 +100,8 @@ public struct UsageSnapshot: Equatable, Sendable, Codable {
         fetchedAt: Date,
         cursorStale: Bool,
         grokStale: Bool,
-        periodEnd: Date? = nil
+        periodEnd: Date? = nil,
+        periodStart: Date? = nil
     ) {
         self.cursorModels = cursorModels
         self.otherModels = otherModels
@@ -80,6 +110,7 @@ public struct UsageSnapshot: Equatable, Sendable, Codable {
         self.cursorStale = cursorStale
         self.grokStale = grokStale
         self.periodEnd = periodEnd
+        self.periodStart = periodStart
     }
 }
 

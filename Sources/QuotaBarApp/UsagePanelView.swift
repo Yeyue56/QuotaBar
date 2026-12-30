@@ -7,6 +7,9 @@ struct UsagePanelView: View {
     let display: UsageDisplay
     let now: Date
     var mode: PercentDisplayMode = .used
+    var burnHistory: BurnHistoryData = BurnHistoryData()
+    var recoveryWatches: Set<String> = []
+    var onToggleRecoveryWatch: ((String) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -43,6 +46,8 @@ struct UsagePanelView: View {
                 periodEnd: snapshot.periodEnd,
                 mode: mode
             )
+            let pacing = QuotaPacing.evaluate(usedPercent: snapshot.cursorModels.percent, now: now, windowStart: snapshot.periodStart, windowEnd: snapshot.periodEnd)
+            let burn = QuotaBurnAnalyzer.estimate(samples: burnHistory.samples[QuotaPoolID.cursorModels] ?? [], currentUsedPercent: snapshot.cursorModels.percent, resetAt: snapshot.periodEnd, now: now)
             PoolHeaderBar(
                 code: "CM",
                 title: "Cursor Models",
@@ -51,12 +56,21 @@ struct UsagePanelView: View {
             )
             CursorPoolContentView(
                 model: model,
+                pool: snapshot.cursorModels,
                 percent: snapshot.cursorModels.percent,
                 mode: mode,
+                pacing: pacing,
+                burn: burn,
+                now: now,
                 showExpiry: false,
                 showStale: false
             )
-            PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.cursorStale)
+            PopoverFooter(
+                fetchedAt: snapshot.fetchedAt,
+                now: now,
+                stale: snapshot.cursorStale,
+                recoveryWatch: recoveryWatch(poolKey: QuotaPoolID.cursorModels, exhausted: QuotaDepletion.isExhausted(usedPercent: snapshot.cursorModels.percent))
+            )
         case .otherModels:
             let model = PoolPanelCopy.make(
                 pool: snapshot.otherModels,
@@ -65,6 +79,8 @@ struct UsagePanelView: View {
                 periodEnd: snapshot.periodEnd,
                 mode: mode
             )
+            let pacing = QuotaPacing.evaluate(usedPercent: snapshot.otherModels.percent, now: now, windowStart: snapshot.periodStart, windowEnd: snapshot.periodEnd)
+            let burn = QuotaBurnAnalyzer.estimate(samples: burnHistory.samples[QuotaPoolID.otherModels] ?? [], currentUsedPercent: snapshot.otherModels.percent, resetAt: snapshot.periodEnd, now: now)
             PoolHeaderBar(
                 code: "OM",
                 title: "Other Models",
@@ -73,12 +89,21 @@ struct UsagePanelView: View {
             )
             CursorPoolContentView(
                 model: model,
+                pool: snapshot.otherModels,
                 percent: snapshot.otherModels.percent,
                 mode: mode,
+                pacing: pacing,
+                burn: burn,
+                now: now,
                 showExpiry: false,
                 showStale: false
             )
-            PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.cursorStale)
+            PopoverFooter(
+                fetchedAt: snapshot.fetchedAt,
+                now: now,
+                stale: snapshot.cursorStale,
+                recoveryWatch: recoveryWatch(poolKey: QuotaPoolID.otherModels, exhausted: QuotaDepletion.isExhausted(usedPercent: snapshot.otherModels.percent))
+            )
         case .grokBot:
             let model = GrokPanelCopy.make(usage: snapshot.grokBot, now: now, isStale: snapshot.grokStale, mode: mode)
             PoolHeaderBar(
@@ -94,10 +119,20 @@ struct UsagePanelView: View {
                 showResetInline: false,
                 showStale: false
             )
-            PopoverFooter(fetchedAt: snapshot.fetchedAt, now: now, stale: snapshot.grokStale)
+            PopoverFooter(
+                fetchedAt: snapshot.fetchedAt,
+                now: now,
+                stale: snapshot.grokStale,
+                recoveryWatch: recoveryWatch(poolKey: QuotaPoolID.grokBot, exhausted: snapshot.grokBot.allowance != .notIncluded && QuotaDepletion.isExhausted(usedPercent: snapshot.grokBot.percent))
+            )
         case .geminiModels, .claudeGPTModels, .gpt:
             EmptyView()
         }
+    }
+
+    private func recoveryWatch(poolKey: String, exhausted: Bool) -> (isWatching: Bool, onToggle: () -> Void)? {
+        guard exhausted, let onToggleRecoveryWatch else { return nil }
+        return (recoveryWatches.contains(poolKey), { onToggleRecoveryWatch(poolKey) })
     }
 }
 
@@ -149,6 +184,7 @@ struct PopoverFooter: View {
     var fetchedAt: Date
     var now: Date
     var stale: Bool
+    var recoveryWatch: (isWatching: Bool, onToggle: () -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
@@ -157,6 +193,9 @@ struct PopoverFooter: View {
                 text: stale ? L10n.format(.staleWithTime, QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now)) : QuotaTheme.syncTimeText(fetchedAt: fetchedAt, now: now)
             )
             Spacer(minLength: 8)
+            if let recoveryWatch {
+                RecoveryBellButton(isWatching: recoveryWatch.isWatching, onToggle: recoveryWatch.onToggle)
+            }
             HoverConsoleButton()
         }
         .padding(.top, 2)
@@ -165,18 +204,14 @@ struct PopoverFooter: View {
 
 struct CursorPoolContentView: View {
     var model: PoolPanelModel
+    var pool: ModelPool
     var percent: Double?
     var mode: PercentDisplayMode = .used
+    var pacing: QuotaPacingInfo? = nil
+    var burn: BurnEstimate? = nil
+    var now: Date = Date()
     var showExpiry: Bool = true
     var showStale: Bool = true
-
-    /// “100.0%” 在当前正文字号下约 45pt。写死 44pt 时百分号会被挤到下一行。
-    private var modelPercentWidth: CGFloat {
-        let font = NSFont.preferredFont(forTextStyle: .callout)
-        let digits = NSFont.monospacedDigitSystemFont(ofSize: font.pointSize, weight: .regular)
-        let width = ("100.0%" as NSString).size(withAttributes: [.font: digits]).width
-        return ceil(width) + 2
-    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -200,12 +235,15 @@ struct CursorPoolContentView: View {
             }
 
             if let fraction = QuotaPercent.fraction(usedPercent: percent, mode: mode) {
-                QuotaMeterBar(
+                QuotaPacingBar(
                     fraction: fraction,
                     gradient: QuotaPercentStyle.gradient(usedPercent: percent, mode: mode),
-                    height: 7
+                    height: 7,
+                    pacing: pacing,
+                    mode: mode
                 )
             }
+            QuotaPacingCaption(pacing: pacing, burn: burn, mode: mode, now: now)
 
             HStack {
                 Text(model.todayShareText)
@@ -222,45 +260,12 @@ struct CursorPoolContentView: View {
                     .fill(Color.primary.opacity(0.04))
             )
 
-            if !model.rows.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(L10n.text(.modelDistribution))
-                            .font(.caption.weight(.medium))
-                            .foregroundStyle(.secondary)
-                        Spacer()
-                        Text(L10n.format(.modelCount, model.rows.count))
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    }
-                    ForEach(Array(model.rows.enumerated()), id: \.offset) { index, row in
-                        let barColor = QuotaTheme.modelColor(at: index)
-                        HStack(spacing: 7) {
-                            Circle()
-                                .fill(barColor)
-                                .frame(width: 6, height: 6)
-                            ModelNameLabel(name: row.name)
-                            QuotaMeterBar(
-                                fraction: row.fraction,
-                                gradient: LinearGradient(colors: [barColor.opacity(0.85), barColor], startPoint: .leading, endPoint: .trailing),
-                                height: 6
-                            )
-                            Text(row.percentText)
-                                .lineLimit(1)
-                                .frame(width: modelPercentWidth, alignment: .trailing)
-                                .foregroundStyle(.secondary)
-                            Text(row.tokensText)
-                                .lineLimit(1)
-                                .frame(width: 54, alignment: .trailing)
-                        }
-                        .font(.callout.monospacedDigit())
-                    }
-                }
-            } else {
-                Text(L10n.text(.noModelUsage))
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
-            }
+            ModelDistributionSection(
+                title: L10n.text(.modelDistribution),
+                periodRows: ModelDistributionCopy.cursorRows(pool: pool, scope: .period),
+                todayRows: ModelDistributionCopy.cursorRows(pool: pool, scope: .today),
+                emptyPeriodText: L10n.text(.noModelUsage)
+            )
 
             if showExpiry, let expiry = model.expiryText {
                 Text(expiry).font(.caption).foregroundStyle(.secondary)
@@ -481,16 +486,17 @@ final class NameTooltipController {
         label.textColor = .labelColor
         panel.contentView?.layer?.backgroundColor = NSColor.textBackgroundColor.cgColor
         panel.contentView?.layer?.borderColor = NSColor.separatorColor.cgColor
-        // 换行框若按字符串宽度排版，最后一枚字形会掉到下一行。放得下时改为单行，并留出余量。
-        label.cell?.wraps = false
-        label.lineBreakMode = .byClipping
-        label.maximumNumberOfLines = 1
-        label.preferredMaxLayoutWidth = 0
-        let fitted = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: 10_000, height: 400))
+        // 多行提示或超出最大宽度时自动换行；单行放得下时留出余量，避免末尾字形掉行。
+        let isMultiline = text.contains("\n")
+        label.cell?.wraps = isMultiline
+        label.lineBreakMode = isMultiline ? .byWordWrapping : .byClipping
+        label.maximumNumberOfLines = isMultiline ? 0 : 1
+        label.preferredMaxLayoutWidth = isMultiline ? 360 : 0
+        let fitted = label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: isMultiline ? 360 : 10_000, height: 800))
             ?? (text as NSString).size(withAttributes: [.font: font])
         var textWidth = ceil(fitted.width)
         var textHeight = ceil(fitted.height)
-        if textWidth > 360 {
+        if !isMultiline && textWidth > 360 {
             label.cell?.wraps = true
             label.lineBreakMode = .byCharWrapping
             label.maximumNumberOfLines = 0
@@ -498,7 +504,7 @@ final class NameTooltipController {
             textWidth = 360
             textHeight = ceil(label.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: 360, height: 800)).height ?? textHeight)
         } else {
-            textWidth += 1
+            textWidth = min(360, textWidth + 1)
         }
         let size = NSSize(width: textWidth + 16, height: textHeight + 8)
         label.frame = NSRect(x: 8, y: 4, width: textWidth, height: textHeight)
